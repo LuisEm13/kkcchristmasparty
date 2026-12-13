@@ -1,0 +1,353 @@
+import React, {
+  useEffect,
+  useSyncExternalStore,
+  useState,
+  lazy,
+  Suspense,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  LayoutDashboard,
+  FerrisWheel,
+  Flag,
+  Users,
+  History,
+  Settings,
+  Monitor,
+  Maximize,
+  Menu,
+  X,
+} from "lucide-react";
+import "@fontsource-variable/nunito";
+import "@fontsource/fredoka-one/latin.css";
+import "./style.css";
+import "./party.css";
+import { WheelStage, WheelStandby } from "./Wheel";
+import { Button, go } from "./ui";
+import Dashboard, { Banner } from "./Dashboard";
+import { FestivalFrame } from "./Festival";
+import { Race, Winners } from "./Live";
+import { get, load, change, subscribe, report } from "./store";
+import { start, plan, advanceSpin } from "./model";
+import { unlock, sync, prepare, stopPreview } from "./audio";
+
+const page = (loader, key) =>
+  lazy(() => loader().then((m) => ({ default: m[key] })));
+const manage = () => import("./Manage"),
+  admin = () => import("./Admin");
+const pages = {
+  dashboard: ["Dashboard", LayoutDashboard, Dashboard],
+  race: ["Duck Race", Flag, lazy(() => import("./Setup"))],
+  wheel: ["Wheel of Names", FerrisWheel, lazy(() => import("./Setup"))],
+  participants: ["Participants", Users, page(manage, "Participants")],
+  history: ["Winner History", History, page(admin, "History")],
+  settings: ["Settings", Settings, page(admin, "Settings")],
+};
+function present() {
+  const pop = window.open(
+    location.pathname + "#presentation",
+    "kkc-projector",
+    "popup,width=1280,height=720",
+  );
+  if (!pop) report("Allow pop-ups to open the presentation window.");
+  else pop.focus();
+}
+function full() {
+  const op = document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+  op.catch(report);
+}
+let starting = false;
+async function begin(demo = false, game = "race") {
+  if (starting) return;
+  const active = get().active;
+  if (game === "wheel" && active?.game === "wheel") {
+    if (active.landed && active.dismissed && !active.auto) {
+      unlock();
+      await change((d) => advanceSpin(d, active, true), true);
+    }
+    return;
+  }
+  stopPreview();
+  unlock();
+  const { c, error } = plan(get(), game);
+  if (!demo && error) return report(error);
+  if (game !== "wheel" && !demo && c.fullscreen && !document.fullscreenElement)
+    full();
+  starting = true;
+  try {
+    await prepare(get());
+    await change((d) => start(d, demo, Date.now(), game));
+  } finally {
+    starting = false;
+  }
+}
+function pause() {
+  change((d) => {
+    const a = d.active;
+    if (!a || a.game !== "race") return false;
+    if (a.paused) {
+      a.started += Date.now() - a.paused;
+      a.paused = null;
+    } else a.paused = Date.now();
+  }, true);
+}
+const mute = () =>
+  change((d) => {
+    d.mute = !d.mute;
+  }, true);
+
+function App() {
+  const db = useSyncExternalStore(subscribe, get);
+  const [route, navigate] = useState(location.hash.slice(1)),
+    [menu, open] = useState(false),
+    [message, notice] = useState("");
+  const presentation = route === "presentation";
+  const wheelOpen =
+    db?.active?.game === "wheel" || db?.result?.record.game === "wheel";
+  const embedded = wheelOpen && !presentation;
+  const key = embedded
+      ? "wheel"
+      : Object.hasOwn(pages, route)
+        ? route
+        : "dashboard",
+    Page = pages[key][2];
+  useEffect(() => {
+    let timeout;
+    function notify(e) {
+      notice(e.detail);
+      clearTimeout(timeout);
+      timeout = setTimeout(() => notice(""), 4400);
+    }
+    function hash() {
+      navigate(location.hash.slice(1));
+      open(false);
+      window.scrollTo(0, 0);
+    }
+    function onKey(e) {
+      if (
+        e.ctrlKey &&
+        e.key === "Enter" &&
+        !e.altKey &&
+        !e.metaKey &&
+        location.hash === "#wheel"
+      ) {
+        e.preventDefault();
+        const data = get();
+        if (
+          !e.repeat &&
+          data &&
+          !data.result &&
+          (!data.active || data.active.game === "wheel")
+        )
+          begin(false, "wheel");
+        return;
+      }
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.target.closest("input,textarea,select,dialog")
+      )
+        return;
+      const db = get(),
+        p = location.hash === "#presentation";
+      if (e.key === "Escape" && p) {
+        if (window.opener) window.close();
+        else go("dashboard");
+        return;
+      }
+      if (
+        !db ||
+        (!p &&
+          !db.active &&
+          !db.result &&
+          !["#race", "#wheel"].includes(location.hash))
+      )
+        return;
+      if (e.key.toLowerCase() === "f") full();
+      if (e.key.toLowerCase() === "m") {
+        unlock();
+        mute();
+      }
+      if (e.code === "Space" && !db.result) {
+        if (db.active?.game === "wheel") {
+          if (!p && db.active.dismissed && !e.target.closest("button")) {
+            e.preventDefault();
+            begin(false, "wheel");
+          }
+          return;
+        }
+        e.preventDefault();
+        unlock();
+        if (db.active) pause();
+        else
+          begin(
+            false,
+            (p ? db.stage === "wheel" : location.hash === "#wheel")
+              ? "wheel"
+              : "race",
+          );
+      }
+    }
+    function audio() {
+      if (location.hash !== "#presentation") {
+        unlock();
+      }
+    }
+    window.addEventListener("notice", notify);
+    window.addEventListener("hashchange", hash);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", audio);
+    return () => {
+      window.removeEventListener("notice", notify);
+      window.removeEventListener("hashchange", hash);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", audio);
+      clearTimeout(timeout);
+    };
+  }, []);
+  useEffect(() => {
+    if (db) {
+      document.title =
+        "KKC Christmas Party" +
+        (key !== "dashboard" && !presentation ? " – " + pages[key][0] : "");
+      if (presentation) sync(db);
+    }
+  }, [db, presentation, key]);
+  const stage = ["race", "wheel"].includes(key) ? key : "dashboard";
+  useEffect(() => {
+    if (!db || presentation || db.active || db.result || db.stage === stage)
+      return;
+    change((d) => {
+      if (d.active || d.result || d.stage === stage) return false;
+      d.stage = stage;
+    }, true);
+  }, [stage, presentation, !!db, !!db?.active, !!db?.result]);
+  if (!db) return <div className="empty">{message || "Opening raffle…"}</div>;
+  const props = {
+    db,
+    begin,
+    full,
+    present,
+    presentation,
+    pause,
+    mute,
+    game: key,
+  };
+  return (
+    <div data-theme={db.settings.theme}>
+      {wheelOpen &&
+      presentation &&
+      (db.active || (db.result?.lastSpin && !db.result.lastSpin.dismissed)) ? (
+        <WheelStage {...props} />
+      ) : db.active?.game === "race" ? (
+        <Race {...props} />
+      ) : db.result && !embedded ? (
+        <Winners {...props} />
+      ) : presentation && db.stage === "wheel" ? (
+        <WheelStandby db={db} />
+      ) : presentation ? (
+        <div className="standby">
+          <Banner db={db} present />
+        </div>
+      ) : (
+        <>
+          <FestivalFrame />
+          <header>
+            <div className="shell top">
+              <a href="#dashboard" className="brand" inert={embedded}>
+                <span className="crest">
+                  <img alt="" src={db.settings.logo || "/kkc.webp"} />
+                </span>
+                <span>KKC Christmas Party</span>
+              </a>
+              <nav inert={embedded} className={menu ? "expanded" : ""}>
+                {Object.entries(pages).map(([id, [label, Icon]]) => (
+                  <a
+                    href={"#" + id}
+                    key={id}
+                    className={id === key ? "active" : ""}
+                    aria-current={id === key ? "page" : undefined}
+                    onClick={() => open(false)}
+                  >
+                    <Icon size={18} />
+                    {label}
+                  </a>
+                ))}
+              </nav>
+              <Button
+                icon={Monitor}
+                className="primary present"
+                onClick={present}
+              >
+                Present
+              </Button>
+              <Button
+                icon={menu ? X : Menu}
+                className="mobile"
+                aria-label="Navigation"
+                aria-expanded={menu}
+                onClick={() => open(!menu)}
+              />
+            </div>
+          </header>
+          <main className="shell">
+            <Suspense fallback={<p>Loading…</p>}>
+              <Page {...props} />
+            </Suspense>
+          </main>
+        </>
+      )}
+      {presentation && (
+        <Button
+          className="projectToggle"
+          aria-label="Toggle fullscreen"
+          icon={Maximize}
+          onClick={full}
+        />
+      )}
+      {message && (
+        <div role="status" className="notice">
+          {message}
+        </div>
+      )}
+    </div>
+  );
+}
+class Boundary extends React.Component {
+  state = { error: false };
+  static getDerivedStateFromError() {
+    return { error: true };
+  }
+  render() {
+    return this.state.error ? (
+      <div className="empty">
+        <h2>Unable to display the raffle</h2>
+        <p>Reload to recover your saved event.</p>
+        <Button onClick={() => location.reload()}>Reload</Button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
+// Schedule the audio graph before a large dial is painted.
+subscribe(() => sync(get()));
+createRoot(document.getElementById("root")).render(
+  <Boundary>
+    <App />
+  </Boundary>,
+);
+load().catch(() => {
+  document.getElementById("root").textContent =
+    "Cannot open this event. Check browser storage and reload. Your saved data has been left intact.";
+});
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() =>
+      report("Offline cache unavailable. Stay connected and reload."),
+    );

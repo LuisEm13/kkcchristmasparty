@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -18 480 134" width="960" height="268">
+<defs>
+<linearGradient id="stone" x2="0" y2="1"><stop stop-color="#b39ac4"/><stop offset=".42" stop-color="#756483"/><stop offset="1" stop-color="#283d6a"/></linearGradient>
+<radialGradient id="warm"><stop stop-color="#fffbe7"/><stop offset=".3" stop-color="#ffce68" stop-opacity=".8"/><stop offset="1" stop-color="#ff962b" stop-opacity="0"/></radialGradient>
+<g id="lamp">
+<path d="M0 1V-31" stroke="#302945" stroke-width="5"/><path fill="#fff894" stroke="#362337" stroke-width="2.5" d="M-6 -26L-9 -44H9L6 -26Z"/>
+<path fill="#353760" d="M-12 -45L0 -58L12 -45Z"/><path stroke="white" stroke-width="4" fill="none" d="M-11 -46L0 -55L11 -46"/>
+<circle cy="-35" r="36" fill="url(#warm)"/><circle cy="-35" r="6" fill="#fffcc9"/>
+</g>
+<g id="arch">
+<path d="M-62 104Q-53 43 0 43Q53 43 62 104" fill="none" stroke="#373351" stroke-width="12"/>
+<path d="M-62 104Q-53 43 0 43Q53 43 62 104" fill="none" stroke="#ffd474" stroke-dasharray="4 10" stroke-linecap="round" stroke-width="5"/>
+<path d="M-59 39Q0 75 59 39" stroke="#134336" stroke-width="10" fill="none"/>
+<path d="M-59 39Q0 75 59 39" stroke="#ffe480" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13" fill="none"/>
+<circle cy="57" r="8" fill="#b4192a"/><circle cy="54" r="3" fill="#ffb435"/>
+</g>
+</defs>
+<path d="M5 111L13 46Q240 12 467 46L475 111H444Q432 64 390 64Q346 64 335 111H295Q286 63 240 63Q194 63 185 111H145Q131 64 90 64Q49 64 36 111Z" fill="url(#stone)"/>
+<path d="M9 63Q240 27 471 63" stroke="#3a3552" stroke-width="24" stroke-dasharray="6 10" fill="none"/>
+<path d="M9 56Q240 20 471 56" fill="none" stroke="#713844" stroke-width="9"/>
+<path d="M9 52Q240 16 471 52" stroke="#eff8ff" stroke-linecap="round" stroke-width="7" fill="none"/>
+<use xlink:href="#arch" transform="translate(90 9)"/><use xlink:href="#arch" x="240"/><use xlink:href="#arch" transform="translate(390 9)"/>
+<use xlink:href="#lamp" transform="translate(26 52) scale(.8)"/><use xlink:href="#lamp" transform="translate(165 36) scale(.93)"/><use xlink:href="#lamp" transform="translate(315 36) scale(.93)"/><use xlink:href="#lamp" transform="translate(454 52) scale(.8)"/>
+<path d="M0 111H40M137 111H191M289 111H343M440 111H480" stroke-linecap="round" stroke-width="9" stroke="#cae8ff"/>
+</svg>

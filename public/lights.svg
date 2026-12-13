@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="260" height="28" viewBox="0 0 260 28">
+<defs>
+<radialGradient id="light"><stop stop-color="#fff8bd"/><stop offset="1" stop-color="#ffd16e" stop-opacity="0"/></radialGradient>
+<g id="lamp"><circle cy="5" r="11" fill="url(#light)" opacity=".55"/><rect x="-2" y="-1" width="4" height="5" rx="1" fill="#76481f"/><ellipse cy="6" rx="3.1" ry="4.4" fill="currentColor"/><ellipse cx="-.8" cy="6" rx="1.2" ry="2.4" fill="#fff7d0"/></g>
+</defs>
+<path stroke="#a37c30" stroke-width="1.45" fill="none" d="M0 2Q130 23 260 2"/>
+<use xlink:href="#lamp" transform="translate(16 4) rotate(9)" color="#ffcc46"/>
+<use xlink:href="#lamp" transform="translate(48 8) rotate(7)" color="#ff5445"/>
+<use xlink:href="#lamp" transform="translate(81 11)" color="#ffcf43"/>
+<use xlink:href="#lamp" transform="translate(114 12)" color="#65dfa3"/>
+<use xlink:href="#lamp" transform="translate(146 12)" color="#ffcf43"/>
+<use xlink:href="#lamp" transform="translate(179 11)" color="#ff5343"/>
+<use xlink:href="#lamp" transform="translate(212 8) rotate(-7)" color="#ffcf43"/>
+<use xlink:href="#lamp" transform="translate(244 4) rotate(-9)" color="#ffebac"/>
+</svg>
