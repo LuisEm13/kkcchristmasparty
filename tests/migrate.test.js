@@ -20,6 +20,7 @@ test("Old backups retain duplicate names, restorations, voids, settings and audi
     [3, 2, 1],
   );
   assert.deepEqual(d.history[2], {
+    id: raw.history[2].id,
     number: 1,
     date: 1000,
     count: 1,
@@ -69,6 +70,17 @@ test("An open reveal retains the duck and reveal progress", () => {
   assert.doesNotMatch(JSON.stringify(d), /prize|claimed|Hamper/i);
 });
 test("Invalid migrations are rejected without rewriting original data", () => {
+  const invalidSettings = oldEvent();
+  invalidSettings.config.board = "true";
+  assert.throws(() => readBackup(invalidSettings));
+  assert.throws(() => readLocal(invalidSettings));
+  const repeated = oldEvent();
+  repeated.history[0].count = 2;
+  repeated.history[0].winners.push({
+    ...repeated.history[0].winners[0],
+    place: 2,
+  });
+  assert.throws(() => readBackup(repeated));
   const raw = oldEvent();
   raw.history[0].winners = [];
   const before = structuredClone(raw);

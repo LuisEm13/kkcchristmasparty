@@ -1,4 +1,13 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "./";
+@source "../index.html";
+@font-face {
+  font-family: "Fredoka One";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/fredoka-one/files/fredoka-one-latin-400-normal.woff2")
+    format("woff2");
+}
 @theme {
   --font-sans: "Nunito Variable", sans-serif;
 }
@@ -416,17 +425,6 @@ main.shell {
   margin: 0.65cqw 0 2.15cqw;
   line-height: 1.15;
   white-space: nowrap;
-}
-.hero .row {
-  gap: 14px;
-}
-.hero .btn {
-  font-size: clamp(14px, 1.37cqw, 18px);
-  font-weight: 900;
-  padding: 0 2cqw;
-  min-height: clamp(46px, 4.4cqw, 57px);
-  border-radius: 13px;
-  gap: 10px;
 }
 .hero-lights {
   top: -2px;
@@ -1595,13 +1593,6 @@ aside h3 svg {
   .hero {
     aspect-ratio: 3.3;
   }
-  .hero .btn {
-    padding: 0 12px;
-    gap: 6px;
-  }
-  .hero .row {
-    gap: 8px;
-  }
   .arena:not(.project .arena) {
     width: 100%;
     aspect-ratio: auto;
@@ -1699,13 +1690,8 @@ aside h3 svg {
     font-size: 10.3cqw;
     margin: 2cqw 0 5cqw;
   }
-  .heroText .row,
   .eyebrow {
     justify-content: center;
-  }
-  .hero .btn {
-    font-size: 3.7cqw;
-    min-height: 43px;
   }
   .eyebrow {
     font-size: 3.15cqw;
@@ -1943,6 +1929,29 @@ aside h3 svg {
   .hero .twinkles {
     mask-image: linear-gradient(0deg, black, transparent 53%);
   }
+}
+@media screen {
+  .history-record {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
+}
+:root[data-hidden] *,
+:root[data-hidden] *::after,
+:root[data-hidden] *::before {
+  animation-play-state: paused !important;
+}
+.festival-frame:has(~ main .wheel-setup.spinning) .snow {
+  display: none;
+}
+button,
+summary,
+.btn,
+a {
+  touch-action: manipulation;
+}
+label.btn:focus-within {
+  outline: 3px solid var(--green);
 }
 @media print {
   .festival-frame,

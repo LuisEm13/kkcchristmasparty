@@ -98,9 +98,24 @@ function convert(raw) {
   delete d.config.exclude;
   d.mute = !!raw.mute;
   d.sounds = raw.sounds ?? {};
+  check(object(d.sounds));
+  for (const sound of Object.values(d.sounds)) {
+    check(
+      object(sound) &&
+        (sound.muted === undefined || typeof sound.muted === "boolean"),
+    );
+    if (sound.id !== undefined)
+      check(
+        id(sound.id) &&
+          id(sound.name) &&
+          Number.isFinite(sound.duration) &&
+          sound.duration > 0,
+      );
+  }
   const size = raw.history.length;
   const raceNumber = (n) => positive(n) && n <= size;
   const roster = new Map();
+  const wins = new Map();
   for (const p of raw.people) {
     check(
       id(p.id) &&
@@ -112,6 +127,8 @@ function convert(raw) {
     const person = { ...pick(p, ["id", "name", "look", "enabled"]), wins: [] };
     if (!legacy) {
       check(Array.isArray(p.wins) && p.wins.every(raceNumber));
+      check(new Set(p.wins).size === p.wins.length);
+      for (const n of p.wins) wins.set(n, (wins.get(n) || 0) + 1);
       person.wins = p.wins;
       if (p.restoredThrough !== undefined) {
         check(p.restoredThrough === 0 || raceNumber(p.restoredThrough));
@@ -129,14 +146,26 @@ function convert(raw) {
     }
   }
   const title = (r, n) => (legacy && r.title === "Race " + n ? "" : r.title);
+  const ids = new Set();
   d.history = raw.history.map((r, i) => {
     const n = size - i;
     check(
       (legacy ? id(r.id) : r.number === n) &&
         (r.title === undefined || text(r.title)) &&
+        (text(r.date) || Number.isFinite(r.date)) &&
         Number.isFinite(new Date(r.date).getTime()),
     );
     const game = multi ? r.game : "race";
+    if (r.id !== undefined) {
+      check(id(r.id) && !ids.has(r.id));
+      ids.add(r.id);
+    }
+    if (legacy)
+      check(
+        Array.isArray(r.winners) &&
+          new Set(r.winners.map((w) => w.id)).size === r.winners.length,
+      );
+    check((wins.get(n) || 0) <= r.count);
     check(game === "wheel" || game === "race");
     check(
       positive(r.count) &&
@@ -217,13 +246,91 @@ function convert(raw) {
   return d;
 }
 
+function validateSpin(a) {
+  check(
+    Number.isInteger(a.index) &&
+      a.index >= 0 &&
+      a.index < a.count &&
+      typeof a.landed === "boolean",
+  );
+  if (a.landed) check(Number.isFinite(a.revealed));
+  if (a.offset !== undefined)
+    check(Number.isFinite(a.offset) && Math.abs(a.offset) < 0.5);
+  if (a.displayOrder)
+    check(
+      Array.isArray(a.displayOrder) &&
+        a.displayOrder.every(id) &&
+        new Set(a.displayOrder).size === a.displayOrder.length,
+    );
+}
+function validateDraw(d) {
+  check(!(d.active && d.result));
+  const a = d.active ?? d.result?.lastSpin;
+  if (a) {
+    check(
+      id(a.id) &&
+        Number.isFinite(a.started) &&
+        positive(a.count) &&
+        Array.isArray(a.order) &&
+        a.count <= a.order.length,
+    );
+    const ids = new Set();
+    for (const p of a.order) {
+      check(
+        id(p.id) && !ids.has(p.id) && id(p.name) && Number.isInteger(p.look),
+      );
+      ids.add(p.id);
+    }
+    if (a.game === "wheel") validateSpin(a);
+    else
+      check(
+        a.game === "race" &&
+          positive(a.duration) &&
+          (a.paused === null || Number.isFinite(a.paused)),
+      );
+    if (d.active && !a.demo)
+      check(
+        a.number === d.history.length + 1 &&
+          !d.history.some((r) => r.id === a.id),
+      );
+  }
+  if (d.result) {
+    const { record: r, shown, revealAt } = d.result;
+    check(
+      object(r) &&
+        id(r.id) &&
+        ["race", "wheel"].includes(r.game) &&
+        positive(r.count) &&
+        positive(shown) &&
+        shown <= r.count &&
+        Number.isFinite(revealAt) &&
+        Array.isArray(r.winners) &&
+        r.winners.length === r.count &&
+        r.winners.every((w, i) => id(w.name) && w.place === i + 1),
+    );
+    if (a) check(a.game === "wheel" && a.id === r.id && a.landed);
+  }
+}
 export function readLocal(raw) {
   if (raw === undefined) return initial();
-  if (raw.version === 3) return raw;
-  return convert(raw);
+  check(object(raw));
+  if (raw.version === 3) {
+    // Validate persisted metadata without converting an in-flight wheel to
+    // a legacy race or discarding its start time and selected positions.
+    convert({ ...raw, active: null, result: null });
+    validateDraw(raw);
+    return raw;
+  }
+  // Legacy values must also satisfy the new schema before any write.
+  return readLocal(convert(raw));
 }
 export function readBackup(raw) {
-  check(!raw.active && !raw.result && !Object.hasOwn(raw, "__proto__"));
-  const event = convert(raw);
+  check(
+    object(raw) &&
+      !raw.active &&
+      !raw.result &&
+      !Object.hasOwn(raw, "__proto__"),
+  );
+  const event = readLocal(convert(raw));
   return { ...event, audioFiles: raw.audioFiles };
 }

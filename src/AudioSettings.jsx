@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Music,
   Play,
@@ -99,7 +99,8 @@ export function AudioSettings({ db, mute }) {
       </div>
       <p className="my-3">
         Upload MP3, WAV or OGG recordings. Music and river sounds loop. Short
-        effects fade to fit their cue.
+        effects fade to fit their cue. Use mono or stereo files up to 16 MB and
+        five minutes each.
       </p>
       {db.mute && (
         <p className="error">

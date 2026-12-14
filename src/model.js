@@ -40,6 +40,32 @@ export const initial = () => ({
   sounds: {},
 });
 export const whole = (n) => Number.isSafeInteger(Number(n)) && Number(n) > 0;
+export const nameKey = (value) =>
+  value.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
+export function cleanName(value) {
+  if (
+    typeof value !== "string" ||
+    /[\u0000-\u0008\u000a-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(value)
+  )
+    throw Error("Remove control characters from participant names.");
+  const name = value.normalize("NFC").replace(/\t/g, " ").trim();
+  if (!/[^\s\p{Cf}]/u.test(name) || name.length > 256)
+    throw Error(
+      "Each participant needs a visible name of up to 256 characters.",
+    );
+  return name;
+}
+export function duplicateNames(people, names, editing) {
+  const seen = new Set(
+    people.filter((p) => p.id !== editing).map((p) => nameKey(p.name)),
+  );
+  return names.filter((name) => {
+    const key = nameKey(name),
+      dupe = seen.has(key);
+    seen.add(key);
+    return dupe;
+  });
+}
 export function shuffle(items, random = crypto) {
   const a = items.slice(),
     buf = new Uint32Array(1);
@@ -69,7 +95,7 @@ export function register(db, names) {
       look >>> 24,
     ].join("-");
   const taken = new Set(db.people.map(appearance));
-  for (const name of names) {
+  for (const name of names.map(cleanName)) {
     let p = person(name);
     while (taken.has(appearance(p))) p = person(name);
     taken.add(appearance(p));
@@ -197,7 +223,7 @@ export function start(db, demo = false, now = Date.now(), game = "race") {
   }
   const counts = new Map();
   for (const p of entrants) {
-    const name = p.name.toLowerCase();
+    const name = nameKey(p.name);
     counts.set(name, (counts.get(name) || 0) + 1);
   }
   const racers = (wheel ? entrants : shuffle(entrants)).map(
@@ -206,7 +232,7 @@ export function start(db, demo = false, now = Date.now(), game = "race") {
       name,
       look,
       ...(wheel ? { lane: index } : { startIndex: index }),
-      duplicate: counts.get(name.toLowerCase()) > 1,
+      duplicate: counts.get(nameKey(name)) > 1,
     }),
   );
   db.active = {
@@ -241,7 +267,7 @@ export function finish(db, id, now = Date.now()) {
 }
 // Only compare names on the current wheel, independently of displayed IDs.
 export function matchingEntries(a) {
-  const key = (p) => p.name.trim().replace(/\s+/g, " ").toLowerCase();
+  const key = (p) => nameKey(p.name);
   const name = key(a.order[a.index]);
   return a.order.slice(a.index).filter((p) => key(p) === name);
 }
@@ -327,7 +353,9 @@ function complete(db, a, now) {
     demo,
     music,
     sfx,
-    date: now,
+    // History uses the game clock. Reveal effects start at the actual commit,
+    // including after a delayed frame or reopening a completed draw.
+    date: a.started + (wheel ? SPIN_MS : 3000 + a.duration * 1000),
     total: wheel ? (a.total ?? order.length) : order.length,
     ...(wheel ? {} : { duration }),
     count,
@@ -359,6 +387,7 @@ function complete(db, a, now) {
 // Keep presentation-only data out of long-term history.
 export function historyEntry(r, number) {
   return {
+    ...(r.id ? { id: r.id } : {}),
     number,
     ...(r.title ? { title: r.title } : {}),
     date: r.date,

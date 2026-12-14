@@ -20,18 +20,24 @@ export default defineConfig({
           .map((f) =>
             (f.parentPath + "/" + f.name).replaceAll("\\", "/").slice(4),
           );
-        const hash = createHash("sha256");
-        for (const path of paths)
-          hash.update(path).update(readFileSync("dist" + path));
+        const worker = readFileSync("scripts/offline-worker.js", "utf8");
+        const hash = createHash("sha256").update(worker);
+        const integrity = {};
+        for (const path of paths.sort()) {
+          const bytes = readFileSync("dist" + path);
+          hash.update(path).update(bytes);
+          integrity[path] =
+            "sha256-" + createHash("sha256").update(bytes).digest("base64");
+        }
+        const cacheName = "kkc-" + hash.digest("hex").slice(0, 16);
         writeFileSync(
           "dist/sw.js",
-          `const name="kkc-${hash.digest("hex").slice(0, 16)}"
- self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(${JSON.stringify(paths)})))
- self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("kkc-")&&k!==name).map(k=>caches.delete(k)))).then(()=>clients.claim()))
- self.onfetch=e=>{
- if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return
- e.respondWith(caches.open(name).then(async cache=>(await cache.match(e.request.mode==="navigate"?"/index.html":e.request,{ignoreSearch:true,ignoreVary:true}))||fetch(e.request)))
- }`,
+          "const cacheName=" +
+            JSON.stringify(cacheName) +
+            ", integrity=" +
+            JSON.stringify(integrity) +
+            ";\n" +
+            worker,
         );
       },
     },

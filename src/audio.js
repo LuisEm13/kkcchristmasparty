@@ -33,8 +33,20 @@ function setLevels(db) {
   ramp(music.gain, db.settings.music / 100);
   ramp(fx.gain, db.settings.sfx / 100);
 }
+let unavailable = false;
 export function unlock() {
-  if (projector() || !window.AudioContext) return;
+  if (projector() || unavailable) return;
+  try {
+    if (!window.AudioContext) throw Error();
+    enableAudio();
+  } catch {
+    unavailable = true;
+    report(
+      "Audio unavailable. You can continue the draw silently or reload to retry.",
+    );
+  }
+}
+function enableAudio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
     const limiter = ctx.createDynamicsCompressor();
@@ -57,11 +69,35 @@ export function unlock() {
   if (ctx.state === "suspended") ctx.resume().catch(report);
   if (get()) sync(get());
 }
-export async function prepare(db) {
+const wheelOnly = new Set(["spin", "click"]);
+const raceOnly = new Set([
+  "water",
+  "tick",
+  "countdown",
+  "cheer",
+  "whistle",
+  "quack",
+]);
+export async function prepare(
+  db,
+  game = db.active?.game ?? db.result?.record.game,
+) {
   if (!ctx || projector()) return {};
   const audio = {};
   await Promise.all(
     slots.map(async (key) => {
+      if (
+        db.sounds?.[key]?.muted ||
+        (game === "wheel" ? raceOnly : wheelOnly).has(key)
+      )
+        return;
+      const config =
+        db.active ||
+        db.result?.record ||
+        (game === "wheel" ? db.wheel : db.config);
+      if (!config[musicCue(key) ? "music" : "sfx"]) return;
+      if (db.result && !["applause", "celebration", "drumroll"].includes(key))
+        return;
       try {
         audio[key] = await buffer(ctx, key, db.sounds?.[key]);
       } catch {
@@ -118,6 +154,14 @@ function play(
     );
     level.linearRampToValueAtTime(0, at + duration);
   }
+  source.addEventListener(
+    "ended",
+    () => {
+      source.disconnect();
+      envelope.disconnect();
+    },
+    { once: true },
+  );
   source.start(at, offset);
   if (Number.isFinite(duration)) source.stop(at + duration + 0.002);
   return { source, envelope };
@@ -194,7 +238,7 @@ window.addEventListener("pagehide", () => {
   silence();
 });
 export function sync(db) {
-  if (!ctx || !db) return;
+  if (!ctx || !db || unavailable) return;
   if (projector()) {
     stopPreview();
     silence();
@@ -209,11 +253,15 @@ export function sync(db) {
     return;
   }
   stopPreview();
+  if (ctx.state !== "running") {
+    silence();
+    return;
+  }
   if (!owner) {
     takeLock();
     return;
   }
-  if (active?.paused || ctx.state !== "running") {
+  if (active?.paused) {
     clear();
     return;
   }
@@ -232,7 +280,7 @@ export function sync(db) {
     active.landed &&
     session?.id === active.id &&
     session.spinning === active.started;
-  const continuing = session?.id === r.id && result;
+  const continuing = r.game === "race" && session?.id === r.id && result;
   if (!continuing) clear();
   else {
     // Permit the one fanfare to ring over the transition to the first reveal.
@@ -405,7 +453,7 @@ export function sync(db) {
         const length =
           i === r.count - 1
             ? 0.51
-            : Math.min(0.82, Math.max(0.035, gap * 0.94));
+            : Math.min(0.82, Math.max(Math.min(0.035, gap * 4), gap * 0.94));
         cue("chime", at, {
           length,
           volume: 0.78 * Math.min(1, Math.sqrt(gap / 0.045)),

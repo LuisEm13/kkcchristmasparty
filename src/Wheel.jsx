@@ -1,13 +1,7 @@
-import React, {
-  useLayoutEffect,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { Trophy } from "lucide-react";
 import { Button } from "./ui";
-import { Snow, Stars } from "./Festival";
+import { Snow, Stars, celebrate } from "./Festival";
 import {
   advanceSpin,
   dismissSpin,
@@ -17,7 +11,7 @@ import {
   plan,
 } from "./model";
 import { change } from "./store";
-import { celebrate } from "./track";
+
 import { SPIN_MS, REVEAL_MS, dial, progress, pointer } from "./spin";
 
 const palette = ["#b91c1c", "#f5c451", "#096044", "#fff3d4"];
@@ -121,9 +115,12 @@ const lamps = Array.from({ length: 36 }, (_, i) => (
 const empty = [];
 export function Wheel({ entries = empty, spin, logo, small = false, onStop }) {
   const canvas = useRef();
+  const painted = useRef(null);
+  // IndexedDB returns new array identities even when only the volume changed.
+  const slots = JSON.stringify(spin?.displayOrder);
   const geometry = useMemo(
     () => (spin ? dial(spin) : null),
-    [spin?.id, spin?.index, spin?.removed, spin?.displayOrder],
+    [spin?.id, spin?.index, spin?.removed, slots],
   );
   const names = geometry?.entries || entries;
   const winner =
@@ -133,16 +130,32 @@ export function Wheel({ entries = empty, spin, logo, small = false, onStop }) {
   useLayoutEffect(() => {
     let live = true;
     const element = canvas.current;
+    const signature = JSON.stringify([
+      small,
+      winner?.id,
+      names.map((p) => [p.id, p.name]),
+    ]);
     function render() {
-      if (live) paint(element, names, small, winner);
+      if (!live) return;
+      const key = [
+        element.clientWidth,
+        devicePixelRatio,
+        document.fonts.status,
+        signature,
+      ].join(":");
+      if (painted.current === key) return;
+      paint(element, names, small, winner);
+      painted.current = key;
     }
     render();
     if (document.fonts.status === "loading") document.fonts.ready.then(render);
+    window.addEventListener("resize", render);
     const observer = new ResizeObserver(render);
     observer.observe(element);
     return () => {
       live = false;
       observer.disconnect();
+      window.removeEventListener("resize", render);
     };
   }, [names, small, winner]);
   useLayoutEffect(() => {
@@ -327,6 +340,7 @@ export function WheelStage({ db, presentation = false, begin }) {
   useEffect(() => {
     if (manual || recorded || (!a.landed && stopped !== a.started)) return;
     let timer,
+      failed = 0,
       cancelled = false;
     const limit = a.landed ? a.revealed + REVEAL_MS : a.started + SPIN_MS;
     async function check() {
@@ -334,10 +348,13 @@ export function WheelStage({ db, presentation = false, begin }) {
       if (Date.now() >= limit) {
         const ok = await change((d) => advanceSpin(d, a), true);
         if (cancelled || ok) return;
+        failed++;
       }
       timer = setTimeout(
         check,
-        Math.max(30, Math.min(220, limit - Date.now() + 4)),
+        failed
+          ? Math.min(5000, 500 * failed)
+          : Math.max(30, Math.min(500, limit - Date.now() + 4)),
       );
     }
     check();

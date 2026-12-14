@@ -13,12 +13,12 @@ import {
   Monitor,
 } from "lucide-react";
 import { LiveLevels } from "./Levels";
-import { Snow, Stars } from "./Festival";
-import { track, celebrate } from "./track";
+import { Snow, Stars, celebrate } from "./Festival";
+import { track } from "./track";
 import { Button, Duck, go, results } from "./ui";
 import { elapsed, finish, clock, place, raceLabel } from "./model";
 import { crossing, stages } from "./motion";
-import { change, get } from "./store";
+import { change, get, subscribe, report } from "./store";
 
 function remainingMs(duration, time) {
   return Math.max(0, duration * 1000 - Math.round(Math.max(0, time) * 1000));
@@ -87,8 +87,17 @@ export function Race({ db, presentation, pause, full, mute, present }) {
     canvas = useRef(),
     [hud, set] = useState({ board: [], t: elapsed(a), done: 0 });
   useEffect(() => {
-    const scene = track(canvas.current, a, db.settings);
-    let board = [],
+    let stopped = false,
+      invalid = true,
+      retryAt = 0;
+    function wake() {
+      if (stopped) return;
+      invalid = true;
+      if (frame == null) frame = requestAnimationFrame(draw);
+    }
+    const spans = stages(a.duration);
+    let lastCue,
+      board = [],
       frame,
       previous = -Infinity,
       lastHUD = -Infinity,
@@ -96,34 +105,54 @@ export function Race({ db, presentation, pause, full, mute, present }) {
       lastDigit = null,
       lastPause = null,
       committing = false;
+    const scene = track(canvas.current, a, db.settings, wake);
+    const unsubscribe = subscribe(wake);
     const gap =
       1000 / ({ Low: 24, Medium: 40, High: 60 }[db.settings.quality] || 60);
     function draw(now) {
-      frame = requestAnimationFrame(draw);
-      if (now - previous < gap - 1) return;
-      previous = now;
+      frame = null;
       const current = get(),
         race = current.active;
       if (race?.id !== a.id) return;
+      if (!race.paused) frame = requestAnimationFrame(draw);
+      if (!invalid && now - previous < gap - 1) return;
+      previous = now;
       const t = elapsed(race);
       const pausedChanged = lastPause !== race.paused;
-      if (race.paused && !pausedChanged && now - lastHUD < 250) return;
+      const repaint = invalid;
+      invalid = false;
       let done = lastDone;
       while (done < a.count && t >= crossing(a, done)) done++;
       const ms = remainingMs(a.duration, t);
       const digit =
         t < 0 ? -Math.ceil(-t) : Math.ceil(ms / (ms <= 10000 ? 100 : 1000));
       const refresh =
+        repaint ||
         pausedChanged ||
         digit !== lastDigit ||
         done !== lastDone ||
         now - lastHUD >= 90;
-      const ranked = scene.draw(t, refresh);
+      let ranked;
+      try {
+        ranked = scene.draw(t, refresh);
+      } catch (error) {
+        cancelAnimationFrame(frame);
+        stopped = true;
+        report(
+          "Race display interrupted. Reload this tab to resume the saved draw.",
+        );
+        console.error(error);
+        return;
+      }
       if (!refresh) return;
+      const tick = lastDigit !== digit;
+      const initial = lastHUD === -Infinity;
       lastHUD = now;
       lastDigit = digit;
       lastPause = race.paused;
       const completedFrame = lastDone === a.count;
+      const previousDone = lastDone,
+        previousBoard = board;
       lastDone = done;
       const leaders =
         done < 6
@@ -143,21 +172,48 @@ export function Race({ db, presentation, pause, full, mute, present }) {
         }));
       }
       // A paused canvas still repaints after resizes. Its HUD stays fixed.
-      if (!race.paused || pausedChanged) set({ t, board, done });
+      const cue = (t) =>
+        t < 0
+          ? 0
+          : t < Math.min(0.58, a.duration * 0.24)
+            ? 1
+            : a.duration - t <= spans.sprint
+              ? 4
+              : a.duration - t <= spans.zoom
+                ? 3
+                : 2;
+      if (
+        initial ||
+        tick ||
+        pausedChanged ||
+        previousDone !== done ||
+        (race.board && (repaint || board !== previousBoard)) ||
+        cue(t) !== lastCue
+      ) {
+        lastCue = cue(t);
+        set({ t, board, done });
+      }
       if (!race.paused) {
-        if (completedFrame && t >= a.duration + 0.85 && !committing) {
+        if (
+          completedFrame &&
+          t >= a.duration + 0.85 &&
+          !committing &&
+          now >= retryAt
+        ) {
           committing = true;
           change((d) => finish(d, a.id), true).then((ok) => {
-            if (!ok)
-              setTimeout(() => {
-                committing = false;
-              }, 1000);
+            if (!ok) {
+              retryAt = performance.now() + 2000;
+              committing = false;
+            }
           });
         }
       }
     }
     frame = requestAnimationFrame(draw);
     return () => {
+      stopped = true;
+      unsubscribe();
       cancelAnimationFrame(frame);
       scene.stop();
     };
@@ -267,7 +323,7 @@ export function Winners({ db, presentation, mute }) {
       return;
     let delay = 0;
     const timer = setInterval(() => {
-      if (delay++ < 2) return;
+      if (document.hidden || delay++ < 2) return;
       el.scrollTop =
         el.scrollTop >= el.scrollHeight - el.clientHeight - 2
           ? 0

@@ -1,3 +1,4 @@
+import { leanEffects } from "./Festival";
 import { sheet } from "./duck";
 import {
   START,
@@ -15,7 +16,7 @@ const img = (src) => {
   return a;
 };
 const ready = (a) => a.complete && a.naturalWidth > 0;
-export function track(canvas, r, s) {
+export function track(canvas, r, s, invalidate) {
   const ctx = canvas.getContext("2d", { alpha: false }),
     bg = img(s.background || "/scene.webp"),
     bridge = s.background ? null : img("/bridge.svg"),
@@ -30,10 +31,20 @@ export function track(canvas, r, s) {
     profile: swimmer(r, p),
   }));
   const ranking = racers.slice(),
-    tile = n > 180 ? 112 : n > 30 ? 160 : 256,
+    tile = Math.min(
+      n > 180 ? 112 : n > 30 ? 160 : 256,
+      Math.floor(4096 / Math.ceil(Math.sqrt(n))),
+    ),
     atlas = sheet(racers, tile);
-  let w, h, river, scale, lighting, reflection, bridgeLayer;
+  let density, w, h, river, scale, lighting, reflection, bridgeLayer;
   function resize() {
+    if (
+      w === canvas.clientWidth &&
+      h === canvas.clientHeight &&
+      density === devicePixelRatio
+    )
+      return;
+    density = devicePixelRatio;
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     scale = Math.min(
@@ -66,7 +77,13 @@ export function track(canvas, r, s) {
     reflection.addColorStop(0, "#fff5b2cf");
     reflection.addColorStop(1, "#ffd48200");
   }
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => {
+    resize();
+    invalidate();
+  });
+  bg.onload = invalidate;
+  if (bridge) bridge.onload = invalidate;
+  document.fonts.ready.then(invalidate);
   observer.observe(canvas);
   resize();
   function line(x, label) {
@@ -135,6 +152,10 @@ export function track(canvas, r, s) {
         );
       }
   }
+  const depthOrder = (a, b) => a.y - b.y || a.profile.key - b.profile.key;
+  const placed = [];
+  const base = 0.146 + 0.066 * Math.exp(-n / 20);
+  const sizeFactor = { Small: 0.82, Medium: 1, Large: 1.18 }[s.size] || 1;
   function draw(time, sort) {
     if (w < 1 || h < 1) return [];
     const frame = phase(r, time);
@@ -146,9 +167,7 @@ export function track(canvas, r, s) {
     // on the leader. Hand the camera over to the finish during the chase.
     let weight = 0,
       focus = 0;
-    const baseSize =
-      Math.min(w * 0.17, h * (0.146 + 0.066 * Math.exp(-n / 20))) *
-      ({ Small: 0.82, Medium: 1, Large: 1.18 }[s.size] || 1);
+    const baseSize = Math.min(w * 0.17, h * base) * sizeFactor;
     for (const d of racers) {
       const { profile } = d;
       d.pos = position(r, d.p, d.i, t, frame, profile, d.end);
@@ -168,7 +187,7 @@ export function track(canvas, r, s) {
       weight += pull;
       focus += pull * delta;
     }
-    racers.sort((a, b) => a.y - b.y || a.profile.key - b.profile.key);
+    racers.sort(depthOrder);
     if (sort)
       ranking.sort(
         (a, b) =>
@@ -210,7 +229,7 @@ export function track(canvas, r, s) {
       ctx.lineCap = "round";
       ctx.lineWidth = Math.max(1.4, h * 0.0035);
       ctx.beginPath();
-      for (let i = 0; i < (low ? 45 : 130); i++) {
+      for (let i = 0; i < (low || leanEffects ? 45 : 130); i++) {
         const x =
             ((((i * 0.618 - camera * (1.05 + (i % 4) * 0.12)) % 1) + 1) % 1) *
             w,
@@ -294,23 +313,20 @@ export function track(canvas, r, s) {
       }
       if (!low && build > 0 && detailed) {
         ctx.fillStyle = "rgba(250,255,255," + 0.76 * build + ")";
-        for (let j = 0; j < (high ? 5 : 2); j++) {
+        ctx.beginPath();
+        for (let j = 0; j < (high && n < 180 ? 5 : 2); j++) {
           const age =
             (frame.speedTime * 1.8 + j * 0.213 + profile.initial + 1) % 1;
           const radius = Math.max(1.3, size * (0.052 - 0.036 * age));
           const height =
             0.34 -
             (0.12 + 0.06 * (j % 3) + zoom * 0.1) * Math.sin(Math.PI * age);
-          ctx.beginPath();
-          ctx.arc(
-            x - size * (0.39 + age * (0.73 + 0.52 * zoom)),
-            y + size * height,
-            radius,
-            0,
-            Math.PI * 2,
-          );
-          ctx.fill();
+          const sx = x - size * (0.39 + age * (0.73 + 0.52 * zoom)),
+            sy = y + size * height;
+          ctx.moveTo(sx + radius, sy);
+          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
         }
+        ctx.fill();
       }
       ctx.drawImage(
         atlas,
@@ -326,10 +342,10 @@ export function track(canvas, r, s) {
     }
     for (const d of racers) duck(d);
     // Leaders remain traceable even in a field hundreds of ducks deep.
-    labels(ctx, ranking, s.names, t, w, h, scaleUp, follow);
+    labels(ctx, ranking, s.names, t, w, h, scaleUp, follow, placed);
     if (!low && !reduced) {
       ctx.fillStyle = "#ffffffe0";
-      for (let i = 0; i < (high ? 90 : 42); i++) {
+      for (let i = 0; i < (high && !leanEffects ? 90 : 42); i++) {
         const x = ((i * 0.61) % 1) * w + Math.sin(t + i) * 14,
           y = ((i * 0.437 + t * 0.1) % 1) * h;
         ctx.fillRect(x, y, (i % 4) + 1, (i % 4) + 1);
@@ -338,26 +354,42 @@ export function track(canvas, r, s) {
     ctx.restore();
     return ranking;
   }
-  return { draw, stop: () => observer.disconnect() };
+  return {
+    draw,
+    stop() {
+      observer.disconnect();
+      bg.onload = null;
+      if (bridge) bridge.onload = null;
+      atlas.width = 0;
+      if (bridgeLayer) bridgeLayer.width = 0;
+    },
+  };
 }
 // Labels never influence swimming positions. A little overlap is intentional.
 // Paint the front group last, leaving a small gold pennant on the leader.
-function labels(ctx, ranking, names, t, w, h, scale, follow) {
+function labels(ctx, ranking, names, t, w, h, scale, follow, placed) {
   const font = Math.max(12, Math.min(w * 0.0175, h * 0.032));
   ctx.font = "950 " + font + 'px "Nunito Variable",sans-serif';
   ctx.textAlign = "center";
   const left = w * (0.77 * (1 - 1 / scale) + follow);
   const right = left + w / scale;
   const height = font * 1.46;
-  const placed = [];
+  placed.length = 0;
   const compact = ranking.length > 16;
   const limit = Math.min(ranking.length, compact ? 55 : 16);
+  const fontStatus = document.fonts.status;
   for (let k = 0; k < limit; k++) {
     const d = ranking[k],
       done = t >= d.end;
     if ((!names && !done) || d.x > right + d.size * 0.12) continue;
-    const text = done ? place(d.i + 1) + " Place!" : d.p.name;
-    const width = Math.min(w * 0.245, ctx.measureText(text).width + font);
+    const text = done ? (d.placeText ??= place(d.i + 1) + " Place!") : d.p.name;
+    if (d.label !== text || d.font !== font || d.fontStatus !== fontStatus) {
+      d.fontStatus = fontStatus;
+      d.label = text;
+      d.font = font;
+      d.width = ctx.measureText(text).width + font;
+    }
+    const width = Math.min(w * 0.245, d.width);
     const lead = k === 0;
     let x = Math.max(
       left + width / 2 + 3,
@@ -387,7 +419,14 @@ function labels(ctx, ranking, names, t, w, h, scale, follow) {
         x = anchor;
       }
     }
-    placed.push({ x, y, width, text, done, lead, d });
+    const tag = (d.tag ??= { d });
+    tag.x = x;
+    tag.y = y;
+    tag.width = width;
+    tag.text = text;
+    tag.done = done;
+    tag.lead = lead;
+    placed.push(tag);
     if (compact && placed.length >= 14) break;
   }
   ctx.lineJoin = "round";
@@ -412,53 +451,4 @@ function labels(ctx, ranking, names, t, w, h, scale, follow) {
     ctx.fillStyle = gold ? "#661622" : "#0a3732";
     ctx.fillText(text, x, y + font * 0.35, width - font * 0.6);
   }
-}
-export function celebrate(canvas) {
-  const c = canvas.getContext("2d"),
-    colors = ["#ffda60", "#ff425d", "#56ed92", "#fff8e7", "#f6a024"];
-  const sparks = Array.from({ length: 180 }, (_, i) => ({
-    x: Math.random(),
-    y: Math.random(),
-    v: 0.12 + Math.random() * 0.25,
-    color: colors[i % 5],
-  }));
-  let frame;
-  function draw(now) {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight,
-      t = now / 1000;
-    if (w !== canvas.width || h !== canvas.height) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    c.clearRect(0, 0, w, h);
-    for (const p of sparks) {
-      c.fillStyle = p.color;
-      c.fillRect(
-        p.x * w + Math.sin(t * 2 + p.y * 13) * 30,
-        ((p.y + p.v * t) % 1) * h,
-        5,
-        10 * Math.cos(t * 5 + p.x * 7),
-      );
-    }
-    for (let i = 0; i < 4; i++) {
-      const u = (t * 0.63 + i * 0.36) % 1;
-      c.globalAlpha = 1 - u;
-      for (let j = 0; j < 54; j++) {
-        const distance = Math.sqrt(u) * w * (0.06 + (j % 2) * 0.04);
-        c.fillStyle = colors[(i + j) % 5];
-        c.fillRect(
-          (0.1 + i * 0.27) * w + Math.cos(j * 2.4) * distance,
-          (0.25 + (i % 2) * 0.25 + u * u * 0.1) * h +
-            Math.sin(j * 2.4) * distance,
-          5,
-          5,
-        );
-      }
-    }
-    c.globalAlpha = 1;
-    frame = requestAnimationFrame(draw);
-  }
-  frame = requestAnimationFrame(draw);
-  return () => cancelAnimationFrame(frame);
 }

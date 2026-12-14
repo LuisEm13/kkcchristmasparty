@@ -1,17 +1,38 @@
-import React, { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Plus, Upload, Pencil, Trash2, RotateCcw } from "lucide-react";
 import { change } from "./store";
-import { register, eligibility } from "./model";
+import {
+  cleanName,
+  duplicateNames,
+  nameKey,
+  register,
+  eligibility,
+} from "./model";
 import { Button, Empty, Modal, SearchBox, Title, Duck, useDraft } from "./ui";
 
 async function namesFrom(file) {
+  if (
+    !/\.(csv|xlsx)$/i.test(file.name) ||
+    !file.size ||
+    file.size > 5 * 1024 * 1024
+  )
+    throw Error("Choose a CSV or XLSX file up to 5 MB.");
   let rows;
   if (file.name.toLowerCase().endsWith(".xlsx")) {
-    const { readSheet } = await import("read-excel-file/browser");
-    rows = await readSheet(file);
+    const { readNamesSheet } = await import("./workbook");
+    rows = await readNamesSheet(file);
   } else {
     const { default: papa } = await import("papaparse");
-    rows = papa.parse(await file.text(), { skipEmptyLines: "greedy" }).data;
+    const csv = new TextDecoder("utf-8", { fatal: true }).decode(
+      await file.arrayBuffer(),
+    );
+    const parsed = papa.parse(csv, {
+      skipEmptyLines: "greedy",
+      delimitersToGuess: [",", ";", "\t"],
+    });
+    if (parsed.errors.some((e) => e.type !== "Delimiter"))
+      throw Error("Check the quotes and columns in the CSV.");
+    rows = parsed.data;
   }
   const index =
     rows[0]?.findIndex((s) =>
@@ -20,20 +41,44 @@ async function namesFrom(file) {
   return rows
     .slice(index < 0 ? 0 : 1)
     .map((row) => row[Math.max(0, index)])
-    .filter((v) => v != null)
+    .filter((v) => v != null && String(v).trim())
+    .map((v) => cleanName(String(v).replace(/[\r\n]+/g, " ")))
     .join("\n");
 }
-const normalize = (s) => s.trim().replace(/\s+/g, " ").toLowerCase();
+const pageSize = 50;
 export function Participants({ db }) {
   const [q, search] = useState(""),
     [selected, select] = useState([]),
     [draft, set] = useDraft("peopleDraft", null);
   const [open, show] = useState(!!draft);
   const [game, setGame] = useState("race");
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [page, goPage] = useState(0);
+  const [sorted, sort] = useState(false);
   const status = eligibility(db, game);
-  const filtered = db.people.filter(
-    (p) => p.name.toLowerCase().includes(q.toLowerCase()) || p.id.includes(q),
-  );
+  const filtered = useMemo(() => {
+    const needle = nameKey(q);
+    const items = db.people.filter(
+      (p) =>
+        !needle ||
+        nameKey(p.name).includes(needle) ||
+        p.id.toLowerCase().includes(needle),
+    );
+    if (sorted) {
+      const collator = new Intl.Collator(undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      items.sort((a, b) => collator.compare(a.name, b.name));
+    }
+    return items;
+  }, [db.people, q, sorted]);
+  const last = Math.max(0, Math.ceil(filtered.length / pageSize) - 1),
+    current = Math.min(last, page),
+    from = current * pageSize;
+  const selectedIds = new Set(selected);
+  const selectedPeople = filtered.filter((p) => selectedIds.has(p.id));
   function bulk(ids, act) {
     if (
       act === "delete" &&
@@ -46,9 +91,15 @@ export function Participants({ db }) {
       return;
     const chosen = new Set(ids);
     change((d) => {
-      if (act === "delete")
+      if (act === "delete") {
         d.people = d.people.filter((p) => !chosen.has(p.id));
-      else
+        for (const config of [d.config, d.wheel])
+          config.omit = config.omit.filter((id) => !chosen.has(id));
+        if (d.wheel.displayOrder)
+          d.wheel.displayOrder = d.wheel.displayOrder.filter(
+            (id) => !chosen.has(id),
+          );
+      } else
         for (const p of d.people)
           if (chosen.has(p.id)) {
             p.enabled = act !== "disable";
@@ -62,19 +113,20 @@ export function Participants({ db }) {
   }
   async function save(e) {
     e.preventDefault();
-    const names = draft.text
-      .split(/\r?\n/)
-      .map((n) => n.trim())
-      .filter(Boolean);
-    if (!names.length) return;
-    const seen = new Set(
-      db.people.filter((p) => p.id !== draft.id).map((p) => normalize(p.name)),
-    );
-    const duplicates = names.filter((n) => {
-      const found = seen.has(normalize(n));
-      seen.add(normalize(n));
-      return found;
-    });
+    if (pending.current || busy) return;
+    let names;
+    try {
+      names = draft.text
+        .split(/\r\n?|\n/)
+        .filter((n) => n.trim())
+        .map(cleanName);
+      if (!names.length || (draft.id && names.length !== 1))
+        throw Error("Enter one name per line.");
+    } catch (error) {
+      alert(error.message);
+      return;
+    }
+    const duplicates = duplicateNames(db.people, names, draft.id);
     if (
       duplicates.length &&
       !confirm(
@@ -84,13 +136,37 @@ export function Participants({ db }) {
       )
     )
       return;
-    if (
-      await change((d) => {
-        if (draft.id) d.people.find((p) => p.id === draft.id).name = names[0];
-        else register(d, names);
-      })
-    )
-      close();
+    pending.current = true;
+    setBusy(true);
+    let problem;
+    const saved = await change((d) => {
+      const current = duplicateNames(d.people, names, draft.id);
+      if (
+        current.length !== duplicates.length ||
+        current.some((name, i) => duplicates[i] !== name)
+      ) {
+        problem =
+          "The roster changed in another window. Review the duplicates and try again.";
+        return false;
+      }
+      if (draft.id) {
+        const p = d.people.find((p) => p.id === draft.id);
+        if (!p || (draft.original !== undefined && draft.original !== p.name)) {
+          problem =
+            "This participant changed in another window. Discard this edit and reopen the participant.";
+          return false;
+        }
+        p.name = names[0];
+      } else register(d, names);
+    });
+    pending.current = false;
+    setBusy(false);
+    if (saved) close();
+    else
+      alert(
+        problem ||
+          "Could not save participants. Check browser storage or finish the active draw, then retry.",
+      );
   }
   return (
     <>
@@ -115,7 +191,10 @@ export function Participants({ db }) {
         <div className="row spread">
           <SearchBox
             value={q}
-            onChange={search}
+            onChange={(value) => {
+              search(value);
+              goPage(0);
+            }}
             placeholder="Search names or IDs"
           />
           {db.settings.exclude && db.settings.sameGame && (
@@ -140,14 +219,39 @@ export function Participants({ db }) {
             Clear all
           </Button>
         </div>
-        {!!selected.length && (
+        {filtered.length > pageSize && (
+          <div className="row spread mt-3">
+            <small role="status">
+              {from + 1}–{Math.min(filtered.length, from + pageSize)} of{" "}
+              {filtered.length} participants
+            </small>
+            <div className="row">
+              <Button disabled={!current} onClick={() => goPage(current - 1)}>
+                Previous
+              </Button>
+              <Button
+                disabled={current === last}
+                onClick={() => goPage(current + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
+        {!!selectedPeople.length && (
           <div className="row my-3">
-            {selected.length} selected{" "}
+            {selectedPeople.length} selected{" "}
+            {filtered.length > pageSize ? "across pages" : ""}{" "}
             {["enable", "disable", "restore", "delete"].map((action) => (
               <Button
                 key={action}
                 className="capitalize"
-                onClick={() => bulk(selected, action)}
+                onClick={() =>
+                  bulk(
+                    selectedPeople.map((p) => p.id),
+                    action,
+                  )
+                }
               >
                 {action}
               </Button>
@@ -169,8 +273,8 @@ export function Participants({ db }) {
                   <th>
                     <input
                       type="checkbox"
-                      aria-label="Select all visible"
-                      checked={filtered.every((p) => selected.includes(p.id))}
+                      aria-label="Select all matching participants across pages"
+                      checked={filtered.every((p) => selectedIds.has(p.id))}
                       onChange={(e) =>
                         select(
                           e.target.checked ? filtered.map((p) => p.id) : [],
@@ -178,19 +282,29 @@ export function Participants({ db }) {
                       }
                     />
                   </th>
-                  <th>Participant</th>
+                  <th aria-sort={sorted ? "ascending" : "none"}>
+                    <button
+                      onClick={() => {
+                        sort(!sorted);
+                        goPage(0);
+                      }}
+                      title="Switch between registration order and alphabetical order"
+                    >
+                      Participant {sorted ? "↑" : "↕"}
+                    </button>
+                  </th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p) => (
+                {filtered.slice(from, from + pageSize).map((p) => (
                   <tr key={p.id}>
                     <td>
                       <input
                         aria-label={"Select " + p.name}
                         type="checkbox"
-                        checked={selected.includes(p.id)}
+                        checked={selectedIds.has(p.id)}
                         onChange={(e) =>
                           select(
                             e.target.checked
@@ -244,7 +358,14 @@ export function Participants({ db }) {
                           aria-label="Edit participant"
                           icon={Pencil}
                           onClick={() => {
-                            set({ id: p.id, text: p.name });
+                            if (
+                              draft &&
+                              !confirm(
+                                "Discard your unfinished participant draft?",
+                              )
+                            )
+                              return;
+                            set({ id: p.id, text: p.name, original: p.name });
                             show(true);
                           }}
                         />
@@ -265,70 +386,83 @@ export function Participants({ db }) {
       {open && draft && (
         <Modal
           title={draft.id ? "Edit participant" : "Add Participants"}
-          close={() => show(false)}
+          close={() => {
+            if (!busy) show(false);
+          }}
         >
-          <form className="stack" onSubmit={save}>
-            {draft.id ? (
-              <label>
-                Name
-                <input
-                  autoFocus
-                  required
-                  value={draft.text}
-                  onChange={(e) => set({ ...draft, text: e.target.value })}
-                />
-              </label>
-            ) : (
-              <>
+          <form onSubmit={save}>
+            <fieldset className="stack" disabled={busy}>
+              {draft.id ? (
                 <label>
-                  Names · one per line
-                  <textarea
-                    rows="7"
-                    required
-                    autoFocus
-                    placeholder="Paste or type names here"
-                    value={draft.text}
-                    onChange={(e) => set({ text: e.target.value })}
-                  />
-                </label>
-                <label className="btn">
-                  <Upload size={18} />
-                  Import CSV or Excel (.xlsx)
+                  Name
                   <input
-                    type="file"
-                    className="sr-only"
-                    accept=".csv,.xlsx"
-                    onChange={async (e) => {
-                      const file = e.target.files[0];
-                      if (!file) return;
-                      e.target.value = "";
-                      try {
-                        const text = await namesFrom(file);
-                        if (!text.trim()) throw Error();
-                        set({
-                          text: [draft.text, text].filter(Boolean).join("\n"),
-                        });
-                      } catch {
-                        alert(
-                          "Unable to read names. Check the file and first sheet.",
-                        );
-                      }
-                    }}
+                    autoFocus
+                    required
+                    value={draft.text}
+                    onChange={(e) => set({ ...draft, text: e.target.value })}
                   />
                 </label>
-                <p>Use a Name column or put names in the first column.</p>
-              </>
-            )}
-            <div className="row spread">
-              <Button onClick={close}>Discard</Button>
-              <Button
-                className="primary"
-                disabled={!draft.text.trim()}
-                type="submit"
-              >
-                {draft.id ? "Save changes" : "Add names"}
-              </Button>
-            </div>
+              ) : (
+                <>
+                  <label>
+                    Names · one per line
+                    <textarea
+                      rows="7"
+                      required
+                      autoFocus
+                      placeholder="Paste or type names here"
+                      value={draft.text}
+                      onChange={(e) => set({ text: e.target.value })}
+                    />
+                  </label>
+                  <label className="btn">
+                    <Upload size={18} />
+                    Import CSV or Excel (.xlsx)
+                    <input
+                      type="file"
+                      className="sr-only"
+                      accept=".csv,.xlsx"
+                      onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        e.target.value = "";
+                        setBusy(true);
+                        try {
+                          const text = await namesFrom(file);
+                          if (!text.trim()) throw Error();
+                          set({
+                            text: [draft.text, text].filter(Boolean).join("\n"),
+                          });
+                        } catch (error) {
+                          alert(
+                            error.message?.startsWith("Choose") ||
+                              error.message?.startsWith("Workbook")
+                              ? error.message
+                              : "Unable to read names. Check the file and first sheet.",
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <p>
+                    Use a Name column or put names in the first column. Import
+                    CSV or XLSX up to 5 MB.
+                  </p>
+                </>
+              )}
+              <div className="row spread">
+                <Button onClick={close}>Discard</Button>
+                <Button
+                  className="primary"
+                  disabled={!draft.text.trim()}
+                  type="submit"
+                >
+                  {draft.id ? "Save changes" : "Add names"}
+                </Button>
+              </div>
+            </fieldset>
           </form>
         </Modal>
       )}

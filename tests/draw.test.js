@@ -62,7 +62,10 @@ test("Only the field, winner count and duration are required", () => {
   d.config.duration = 0.5;
   assert.throws(() => start(d), /seconds/);
   d.config.duration = 15;
-  assert.deepEqual(draw(d), {
+  const record = draw(d);
+  assert.ok(record.id);
+  assert.deepEqual(record, {
+    id: record.id,
     number: 1,
     date: 18100,
     total: 1,

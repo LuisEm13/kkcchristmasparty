@@ -1,4 +1,4 @@
-import { readSound, change } from "./store";
+import { readSound, readSnapshot, change } from "./store";
 export const cues = {
   christmas: "Christmas instrumental",
   suspense: "Final 10 seconds",
@@ -22,6 +22,19 @@ export const defaults = () =>
 export const signature = (db) =>
   slots.map((key) => db.sounds?.[key]?.id || "-").join("/");
 const cache = new Map();
+const compressed = new Set([
+  "christmas",
+  "suspense",
+  "celebration",
+  "cheer",
+  "applause",
+  "water",
+]);
+const maxClip = 16 * 1024 * 1024;
+// Older versions allowed longer recordings. Keep stricter new uploads separate
+// from backup compatibility, and check the size before expanding base64.
+const restoreClipLimit = 64 * 1024 * 1024;
+export const backupLimit = 384 * 1024 * 1024;
 export function buffer(ctx, slot, custom) {
   const id = custom?.id || slot;
   const old = cache.get(slot);
@@ -29,7 +42,9 @@ export function buffer(ctx, slot, custom) {
   const promise = (async () => {
     const file = custom?.id
       ? await readSound(slot)
-      : await fetch("/audio/" + slot + ".wav");
+      : await fetch(
+          "/audio/" + slot + (compressed.has(slot) ? ".flac" : ".wav"),
+        );
     if (!file || file.ok === false) throw Error("Cannot load " + cues[slot]);
     return ctx.decodeAudioData(await file.arrayBuffer());
   })();
@@ -39,17 +54,24 @@ export function buffer(ctx, slot, custom) {
   });
   return promise;
 }
-export async function decodeFile(file) {
+async function decodeFile(file, restoring = false) {
+  if (file.size > (restoring ? restoreClipLimit : maxClip))
+    throw Error("Choose a recording up to 16 MB.");
   if (!/\.(mp3|wav|ogg)$/i.test(file.name))
     throw Error("Choose an MP3, WAV or OGG file.");
   try {
     const decoder = new OfflineAudioContext(2, 1, 44100);
     const decoded = await decoder.decodeAudioData(await file.arrayBuffer());
     if (!decoded.length) throw Error();
+    if (
+      decoded.duration > (restoring ? 900 : 300) ||
+      decoded.numberOfChannels > 2
+    )
+      throw Error();
     return decoded;
   } catch {
     throw Error(
-      "Cannot play this file. Check the recording or try a different audio codec.",
+      "Cannot play this file. Use a valid mono or stereo recording up to five minutes.",
     );
   }
 }
@@ -107,18 +129,50 @@ function encode(blob) {
     reader.readAsDataURL(blob);
   });
 }
-export async function backup(db) {
+export async function backup() {
+  const { db, files } = await readSnapshot(slots);
   const audioFiles = {};
+  let estimatedBytes = 0;
   for (const key of slots)
     if (db.sounds?.[key]?.id) {
-      const file = await readSound(key);
+      const file = files[key];
       if (!file)
         throw Error(
           "Missing " + cues[key] + ". Reset or replace it before exporting.",
         );
+      estimatedBytes += 4 * Math.ceil(file.size / 3);
+      if (
+        file.size > restoreClipLimit ||
+        db.sounds[key].duration > 900 ||
+        estimatedBytes > backupLimit
+      )
+        throw Error(
+          "The recordings exceed portable backup limits. Keep the originals and shorten any recording over 64 MB or 15 minutes before exporting.",
+        );
       audioFiles[key] = await encode(file);
     }
-  return JSON.stringify({ ...db, audioFiles });
+  const json = JSON.stringify({ ...db, audioFiles });
+  if (new Blob([json]).size > backupLimit)
+    throw Error(
+      "This backup exceeds 384 MB. Shorten uploaded recordings and try again.",
+    );
+  return json;
+}
+
+export async function verifyPictures(settings) {
+  for (const src of [settings.logo, settings.background]) {
+    if (!src) continue;
+    if (src.length > 16 * 1024 * 1024) throw Error();
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    if (
+      !img.naturalWidth ||
+      !img.naturalHeight ||
+      img.naturalWidth * img.naturalHeight > 32_000_000
+    )
+      throw Error();
+  }
 }
 export async function restoreFiles(data) {
   const files = defaults(),
@@ -134,13 +188,15 @@ export async function restoreFiles(data) {
     const url = data.audioFiles?.[key];
     if (typeof url !== "string" || !/^data:[^,]*;base64,/.test(url))
       throw Error();
-    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (x) =>
-      x.charCodeAt(0),
-    );
+    const encoded = url.slice(url.indexOf(",") + 1);
+    if (encoded.length > 4 * Math.ceil(restoreClipLimit / 3)) throw Error();
+    const raw = atob(encoded),
+      bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     const file = new File([bytes], entry.name, {
       type: url.slice(5, url.indexOf(";")),
     });
-    const result = await decodeFile(file);
+    const result = await decodeFile(file, true);
     files[key] = file;
     sounds[key] = {
       id: crypto.randomUUID(),

@@ -121,7 +121,10 @@ async function configure(p, total, count, seconds) {
   });
   await expect(p.locator("textarea")).toHaveValue(/Duck 0/);
   await btn(p, "Add names").click();
-  await expect(p.locator("tbody tr")).toHaveCount(total);
+  await expect(
+    p.getByText(total + " registered", { exact: true }),
+  ).toBeVisible();
+  await expect(p.locator("tbody tr")).toHaveCount(Math.min(50, total));
   await p.getByRole("link", { name: "Duck Race", exact: true }).click();
   await p.getByLabel("Race duration (seconds)").fill(String(seconds));
   await p.getByLabel("Number of winners").fill(String(count));

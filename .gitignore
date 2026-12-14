@@ -4,3 +4,13 @@ test-results*
 playwright-report
 *.log
 *.local
+.env
+.env.*
+!.env.example
+.vercel/
+coverage/
+*.pem
+*.key
+KKC-backup*.json
+KKC-winners*.csv
+*.tsbuildinfo

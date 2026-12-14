@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Field, Button, Toggle, Title, go, SearchBox } from "./ui";
+import { useMemo, useState } from "react";
+import { Field, Button, Toggle, Title, go, SearchBox, Exclusion } from "./ui";
 import { change, report } from "./store";
 import { plan, shuffleWheel, canShuffleWheel } from "./model";
 import { wheelEntries } from "./spin";
@@ -7,7 +7,7 @@ import { Play, Users, Flag, Monitor, Shuffle } from "lucide-react";
 
 import { Wheel, WheelStage } from "./Wheel";
 import { LiveLevels } from "./Levels";
-import { Exclusion } from "./ui";
+
 function Presets({ label, options, value, set, unit = "" }) {
   return (
     <div>
@@ -38,7 +38,10 @@ function Presets({ label, options, value, set, unit = "" }) {
 }
 export default function Setup({ db, begin, present, mute, game }) {
   const wheel = game === "wheel";
-  const { c, eligible, entrants, error } = plan(db, game);
+  const { c, eligible, entrants, error } = useMemo(
+    () => plan(db, game),
+    [db, game],
+  );
   const spin =
     wheel &&
     (db.active ??
@@ -49,7 +52,11 @@ export default function Setup({ db, begin, present, mute, game }) {
     ? spin.landed && spin.dismissed && !spin.auto
     : !summary && !error;
   const done = spin ? spin.index + Number(spin.landed) : 0;
-  const roster = spin ? wheelEntries(spin) : eligible;
+  const roster = useMemo(
+    () => (spin ? wheelEntries(spin) : eligible),
+    [spin, eligible],
+  );
+  const omitted = useMemo(() => new Set(c.omit), [c.omit]);
   const winners = summary
     ? summary.winners
     : spin
@@ -61,9 +68,19 @@ export default function Setup({ db, begin, present, mute, game }) {
     change((d) => {
       d[wheel ? "wheel" : "config"][k] = v;
     });
-  const list = roster.filter((p) =>
-    p.name.toLowerCase().includes(q.toLowerCase()),
-  );
+  const needle = q.trim().toLowerCase();
+  const list = needle
+    ? roster.filter((p) => p.name.toLowerCase().includes(needle))
+    : roster;
+  function selectEntry(id, checked) {
+    change((d) => {
+      const cfg = wheel ? d.wheel : d.config;
+      const omitted = new Set(cfg.omit);
+      if (checked) omitted.delete(id);
+      else omitted.add(id);
+      cfg.omit = [...omitted];
+    });
+  }
   return (
     <>
       <Title
@@ -263,15 +280,8 @@ export default function Setup({ db, begin, present, mute, game }) {
                       <label className="row py-1" key={p.id}>
                         <input
                           type="checkbox"
-                          checked={!!spin || !c.omit.includes(p.id)}
-                          onChange={(e) =>
-                            patch(
-                              "omit",
-                              e.target.checked
-                                ? c.omit.filter((id) => id !== p.id)
-                                : [...c.omit, p.id],
-                            )
-                          }
+                          checked={!!spin || !omitted.has(p.id)}
+                          onChange={(e) => selectEntry(p.id, e.target.checked)}
                         />
                         {p.name} <small>#{p.id.slice(0, 8)}</small>
                       </label>

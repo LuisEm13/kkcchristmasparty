@@ -49,7 +49,14 @@ export function Modal({ title, children, close }) {
     ref.current.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
       <div className="row spread mb-5">
         <h2>{title}</h2>
         <Button className="plain" aria-label="Close" icon={X} onClick={close} />
@@ -64,6 +71,7 @@ export function SearchBox({ value, onChange, placeholder }) {
       <Search size={17} />
       <input
         type="search"
+        aria-label={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -136,25 +144,45 @@ export function Toggle({ label, value, onChange }) {
     </label>
   );
 }
-export function Duck({ p }) {
-  return <img loading="lazy" className="duck" alt="" src={duckURL(p.look)} />;
-}
+export const Duck = React.memo(
+  function Duck({ p }) {
+    return (
+      <img
+        loading="lazy"
+        decoding="async"
+        className="duck"
+        alt=""
+        src={duckURL(p.look)}
+      />
+    );
+  },
+  (a, b) => a.p.look === b.p.look,
+);
 export function Photo({ label, value, onChange }) {
   async function read(e) {
     const file = e.target.files[0];
     if (!file) return;
     e.target.value = "";
     try {
+      if (
+        file.size > 10 * 1024 * 1024 ||
+        !/^image\/(jpeg|png|webp)$/i.test(file.type)
+      )
+        throw Error();
       const image = await createImageBitmap(file);
-      const c = document.createElement("canvas"),
-        scale = Math.min(1, 1440 / Math.max(image.width, image.height));
-      c.width = image.width * scale;
-      c.height = image.height * scale;
-      c.getContext("2d").drawImage(image, 0, 0, c.width, c.height);
-      image.close();
-      onChange(c.toDataURL("image/webp", 0.84));
+      try {
+        if (image.width * image.height > 32_000_000) throw Error();
+        const c = document.createElement("canvas"),
+          scale = Math.min(1, 1440 / Math.max(image.width, image.height));
+        c.width = Math.max(1, Math.round(image.width * scale));
+        c.height = Math.max(1, Math.round(image.height * scale));
+        c.getContext("2d").drawImage(image, 0, 0, c.width, c.height);
+        onChange(c.toDataURL("image/webp", 0.84));
+      } finally {
+        image.close();
+      }
     } catch {
-      report("Choose a valid image.");
+      report("Choose a JPEG, PNG or WebP up to 10 MB and 32 megapixels.");
     }
   }
   return (
@@ -166,7 +194,7 @@ export function Photo({ label, value, onChange }) {
         <input
           className="sr-only"
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp"
           onChange={read}
         />
       </label>
@@ -181,9 +209,19 @@ export function Photo({ label, value, onChange }) {
   );
 }
 export function useDraft(key, base) {
-  const [draft, set] = useState(
-    () => JSON.parse(sessionStorage.getItem(key) || "null") || base,
-  );
+  const [draft, set] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key));
+      if (
+        typeof saved?.text === "string" &&
+        (!saved.id || typeof saved.id === "string")
+      )
+        return saved;
+    } catch {
+      /* Keep editing available if session storage is unavailable. */
+    }
+    return base;
+  });
   function update(next) {
     set(next);
     try {
@@ -203,6 +241,23 @@ export function download(filename, data, type) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 export function results(records, copy = false) {
+  if (copy) {
+    if (!navigator.clipboard)
+      return report("Clipboard unavailable. Export the results as CSV.");
+    return navigator.clipboard
+      .writeText(
+        records
+          .map((r) =>
+            [
+              raceLabel(r),
+              ...r.winners.map((w) => w.place + ". " + w.name),
+            ].join("\n"),
+          )
+          .join("\n\n"),
+      )
+      .then(() => report("Winner list copied."))
+      .catch(report);
+  }
   const rows = [
     [
       "Draw number",
@@ -229,20 +284,6 @@ export function results(records, copy = false) {
       ]),
     ),
   ];
-  if (copy)
-    return navigator.clipboard
-      .writeText(
-        records
-          .map((r) =>
-            [
-              raceLabel(r),
-              ...r.winners.map((w) => w.place + ". " + w.name),
-            ].join("\n"),
-          )
-          .join("\n\n"),
-      )
-      .then(() => report("Winner list copied."))
-      .catch(report);
   download(
     "KKC-winners.csv",
     "\ufeff" +
@@ -253,7 +294,7 @@ export function results(records, copy = false) {
               (s) =>
                 '"' +
                 String(s)
-                  .replace(/^([=+@\-\t\r])/, "'$1")
+                  .replace(/^(\s*[=+@\-]|[\t\r\n])/, "'$1")
                   .replaceAll('"', '""') +
                 '"',
             )

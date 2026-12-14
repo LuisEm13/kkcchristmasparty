@@ -1,6 +1,8 @@
 // Original performances, synthesis and effects. No sound fonts or sampled audio.
 // The opening eight bars quote the traditional Jingle Bells chorus.
 import { writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 const dir = new URL("../public/audio/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 const rate = 32000,
@@ -75,7 +77,26 @@ function render(
       44 + i * 2,
     ),
   );
-  writeFileSync(new URL(name + ".wav", dir), data);
+  if (data.length > 195000) {
+    execFileSync(
+      process.env.FFMPEG || "ffmpeg",
+      [
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        "pipe:0",
+        "-compression_level",
+        "10",
+        "-map_metadata",
+        "-1",
+        "-metadata_header_padding",
+        "0",
+        fileURLToPath(new URL(name + ".flac", dir)),
+      ],
+      { input: data },
+    );
+  } else writeFileSync(new URL(name + ".wav", dir), data);
 }
 function bell(at, note, amp = 1, duration = 1.48) {
   const f = tau * pitch(note);

@@ -78,12 +78,17 @@ test("offline demo schedules each finish, transition and reveal on one output", 
   expect(matching(3.4)).toHaveLength(1);
   expect(matching(3.4)[0].at - go).toBeCloseTo(15.36, 2);
   await screen.keyboard.press("m");
+  await screen.keyboard.press("Space");
+  await p.waitForTimeout(200);
+  await expect(button(p, "Pause")).toBeVisible();
+  await expect(button(p, "Mute")).toBeVisible();
+  await p.keyboard.press("m");
   await expect(button(p, "Unmute")).toBeVisible();
   await p.waitForTimeout(300);
   await p.evaluate(() => (window.peak = 0));
   await p.waitForTimeout(700);
   expect(await p.evaluate(() => window.peak)).toBeLessThan(0.0001);
-  await screen.keyboard.press("m");
+  await p.keyboard.press("m");
   await expect.poll(() => p.evaluate(() => window.peak)).toBeGreaterThan(0.001);
   await expect(screen.locator(".winner")).toHaveCount(3, { timeout: 26000 });
   await expect(p.locator(".winner")).toHaveCount(3);

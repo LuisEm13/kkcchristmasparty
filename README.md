@@ -1,6 +1,6 @@
 # KKC Christmas Party
 
-One offline-capable Christmas raffle for Duck Race and Wheel of Names. Both games share a participant roster, eligibility rules, sound library and draw history. Use one organizer computer and an optional presentation window on a second display. The production bundle includes local fonts, illustrations, fourteen original WAV recordings, the spreadsheet importer and offline cache.
+One offline-capable Christmas raffle for Duck Race and Wheel of Names. Both games share a participant roster, eligibility rules, sound library and draw history. Use one organizer computer and an optional presentation window on a second display. The production bundle includes local fonts, illustrations, fourteen original WAV and lossless FLAC recordings, the spreadsheet importer and offline cache.
 
 ![Dashboard](artwork/home.png)
 
@@ -34,6 +34,21 @@ Import the project folder as a Vite project, set Node.js 24, use `npm ci`, build
 4. In **Settings**, download a JSON backup before starting. Keep backups private because they include participant names. Restore replaces the current event after confirmation. Browser data can be lost when a profile is deleted, storage is cleared or the browser evicts site data.
 5. Use extended desktop mode. Click **Present**, allow the popup, drag that window to the projector, and press **F** there. Leave the organizer on the laptop. Both windows must share the same origin and browser profile. BroadcastChannel does not synchronize separate computers. Use the organizer for audio. The browser requires interaction to start sound. After refreshing a draw, interact with the organizer controls again.
 
+## Move to another laptop
+
+For a local setup, copy the project source and lockfile and run the install and build commands above before the event. An existing production build can also be served from the root of a static server on loopback. For a hosted setup, visit the same HTTPS production site on the new laptop while connected. Open Settings on the new laptop, verify **Ready for offline use**, then test a reload with Wi-Fi off.
+
+Download **KKC-backup.json** from the original organizer after the current draw is closed. Copy it privately to the other laptop. Back up any event already on the destination, then choose **Settings → Restore JSON**, review the counts, and confirm. Check participant counts, draw history, eligibility and sound previews. The backup includes uploaded audio and pictures. Keep the two machines separate during the live event. A copied file is a snapshot and subsequent draws do not sync between computers.
+
+## Operating limits and recovery
+
+- Participants shows 50 rows per page. Click the Participant heading to switch between alphabetical and registration order. Search spans all pages and bulk actions apply to matching selected entries. A duplicate warning compares normalized Unicode names, spacing and capitalization. Each confirmed duplicate still receives its own ID.
+- Use one visible name of up to 256 characters per line. CSV and XLSX imports accept up to 5 MiB. For large workbooks, export a single names column to UTF-8 CSV. The XLSX directory check limits expanded data to 32 MiB and 1,500 entries.
+- New recordings support mono or stereo, up to 16 MiB and five minutes per file. For compatibility, backup restoration accepts mono or stereo recordings up to 64 MiB and 15 minutes each. Images accept PNG, JPEG or WebP up to 10 MiB and 32 megapixels. Backup imports have a 384 MiB limit. Test older custom files on the destination before retiring your original copy.
+- The projector follows the saved draw. Only the organizer can use shortcuts to start, pause or mute. Fullscreen and Escape remain available on the projector. Reopen the presentation from the organizer if a display disconnects.
+- If offline readiness fails, reconnect and reopen Settings. The worker checks for missing files and fetches matching copies. If a new build is available, finish the draw, close all KKC windows and reopen online. Do not clear browser storage. If storage is full, free other disk space and retry the failed action. Keep the original backup until a restore has succeeded.
+- Publish the entire build together. Use a root URL, serve the generated files unchanged, and allow revalidation of `sw.js` and `index.html`. Only hashed files under `assets/` should receive immutable caching. A host CSP must allow local scripts, fonts and connections, data images, inline component styles and blob workers for the Excel reader. Test any host-specific policy with imports, audio and an offline reload.
+
 ## Festival display
 
 Both games use the same Christmas theme. Before a draw, switch the organizer between Duck Race and Wheel of Names to change the presentation preview. The original logo and duck banner ship with the app. An uploaded race background replaces the default village and bridge. The river and race markers stay visible.
@@ -61,7 +76,7 @@ Open **Settings → Event sounds**. Press Play on any row for a sound check. Onl
 - The wheel launch and mechanical click have their own recording slots. A quiet musical transition and brief drumroll leave room for the slowing clicks. On crowded wheels, clicks follow evenly spaced segment boundaries chosen to keep them at least 40 milliseconds apart. The chime and applause follow the stopped wheel.
 - The instrumental and river loop. The music dips under the whistle, quacks and winning stretch. The suspense loop fades in with ten seconds left, accompanied by clock ticks. The crowd swells in the last three seconds. Races of ten seconds or less begin directly with suspense. Each winning position has its own scheduled victory chime. Rapid finishes shorten chimes and reduce their level. The last chime leads into a fanfare, a drumroll before the results appear and applause at the reveal. Subsequent manual reveals replay the drumroll and applause.
 - Short cues fade to fit available time. Use short recordings with little leading silence for effects. The browser must support the encoding inside the selected file. Very large recordings need more memory and storage. Audio is stored in IndexedDB under this site's origin. JSON backups include the audio files. Restore replaces the current sound library, including when restoring an older backup with no recordings.
-- The files in `public/audio` are original renders. The Christmas instrumental uses the public-domain Jingle Bells melody with a new arrangement and bridge. The other music, instruments and effects use original synthesis. Rebuild the fourteen WAVs with `node scripts/render-audio.mjs`. No audio downloads, third-party samples or streaming services are required.
+- The files in `public/audio` are original renders. The Christmas instrumental uses the public-domain Jingle Bells melody with a new arrangement and bridge. The other music, instruments and effects use original synthesis. The eight short cues are WAV files. Six larger cues use lossless FLAC. To regenerate them, run `node scripts/render-audio.mjs` with FFmpeg available on PATH or set the `FFMPEG` environment variable to its executable. FFmpeg is only used when regenerating the audio. No audio downloads, third-party samples or streaming services are required.
 
 ## Running a draw
 
@@ -92,9 +107,9 @@ Use **Previous winners** in either setup or Settings to exclude winners across b
 | Shortcut | Action |
 | --- | --- |
 | Ctrl + Enter | Start from Wheel of Names setup |
-| Space | Start from setup or presentation, or pause and resume a duck race |
+| Space | Start from organizer setup or pause and resume a duck race |
 | F | Toggle fullscreen |
-| M | Toggle sound |
+| M | Toggle sound on the organizer |
 | Escape | Leave presentation. Some browsers consume the first press to exit native fullscreen. |
 
 Use **Start Next Race** after a race or **Close** on the wheel summary to return to setup. **Winner History** supports filtering by game, searching, copying, CSV export, printing and voiding draws. Voiding requires confirmation and a reason, keeps the result in the Voided view and removes its effect on eligibility. The duration column is blank for wheel draws.
@@ -113,11 +128,14 @@ Older events upgrade automatically on opening or restoring a backup. Earlier dra
 ## Verification and maintenance
 
 ```sh
+npm run format:check
 npm test
 npm run build
 npm run test:e2e
 ```
 
 The unit suite covers sampling, winner uniqueness, eligibility, restoration, migration, voids, demo isolation and 500-duck trajectories, including depth changes, sprint timing and simulated frame skips. Playwright starts or reuses the preview server on port 4173 and uses isolated browser contexts. Tests default to installed Microsoft Edge. Set `BROWSER_CHANNEL=chrome` for installed Chrome. Browser tests cover Excel and CSV, JSON backup and restore, two windows, an offline refresh, resuming, winner history, voiding a draw, 500-person draws, manual and automatic spins, audio timing, pointer accuracy, reduced motion and offline layouts from 320 to 1440 pixels wide. The performance check reports browser animation callbacks during a short sample, which vary with hardware and load.
+
+For a repeatable local performance sample, start the production preview and run `npm run profile` in a second terminal. This runs three isolated Edge sessions, loads 500 synthetic participants and samples the race canvas. See [the readiness report](READINESS.md) for the methodology and limitations.
 
 The [artwork notes](artwork/README.md) contain the generation prompts. Run `node artwork/optimize.mjs` to rebuild the WebP files from the original artwork and supplied KKC logo. The duck sprites are drawn from local vector paths. The default recordings are generated locally with a Node.js synthesizer. The bundled fonts are Nunito and Fredoka One from Fontsource.

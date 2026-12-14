@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Palette,
   Flag,
@@ -25,24 +25,24 @@ import {
 } from "./ui";
 import { initial, games, voidRace, place, whole, raceLabel } from "./model";
 import { readBackup } from "./migrate";
-import { change, report } from "./store";
+import { change, get, report } from "./store";
 import { Levels } from "./Levels";
 import { AudioSettings } from "./AudioSettings";
-import { backup, restoreFiles } from "./library";
+import { backup, backupLimit, restoreFiles, verifyPictures } from "./library";
 import { stopPreview } from "./audio";
 
 export function History({ db }) {
   const [q, search] = useState(""),
     [filter, set] = useState("Completed"),
     [game, setGame] = useState("All Games");
+  const needle = q.trim().toLowerCase();
   const records = db.history.filter(
     (r) =>
       (game === "All Games" || games[r.game] === game) &&
       !!db.voids[r.number] === (filter === "Voided") &&
-      [raceLabel(r), ...r.winners.map((w) => w.name)]
-        .join(" ")
-        .toLowerCase()
-        .includes(q.toLowerCase()),
+      (!needle ||
+        raceLabel(r).toLowerCase().includes(needle) ||
+        r.winners.some((w) => w.name.toLowerCase().includes(needle))),
   );
   return (
     <>
@@ -100,7 +100,10 @@ export function History({ db }) {
           </section>
         )}
         {records.map((r) => (
-          <section key={r.number} className="panel padded">
+          <section
+            key={r.id ?? r.number}
+            className="panel padded history-record"
+          >
             <div className="row spread">
               <h2>{raceLabel(r)}</h2>
               <p>{new Date(r.date).toLocaleString()}</p>
@@ -134,7 +137,17 @@ export function History({ db }) {
                           "? This draw will no longer count toward winner exclusions.",
                       )
                     ) {
-                      if (await change((d) => voidRace(d, r.number, reason)))
+                      if (
+                        await change((d) => {
+                          const current =
+                            d.history[d.history.length - r.number];
+                          if (current?.id !== r.id || current?.date !== r.date)
+                            throw Error(
+                              "Draw changed. Check the history before voiding.",
+                            );
+                          voidRace(d, r.number, reason);
+                        })
+                      )
                         report("Voided — " + reason.trim());
                     }
                   }}
@@ -155,7 +168,13 @@ async function restore(e) {
   e.target.value = "";
   if (!file) return;
   try {
+    if (file.size > backupLimit)
+      return report(
+        "Backup larger than 384 MB. Check that you selected a KKC JSON backup.",
+      );
+    const revision = get().revision ?? null;
     const data = readBackup(JSON.parse(await file.text()));
+    await verifyPictures(data.settings);
     if (
       confirm(
         "Replace this event with the backup containing " +
@@ -165,25 +184,64 @@ async function restore(e) {
           " draws?",
       )
     )
-      await replace(data);
+      await replace(data, revision);
   } catch {
     report("Invalid KKC backup. Your event was left unchanged.");
   }
 }
-async function replace(data) {
+async function replace(data, revision = get().revision ?? null) {
   stopPreview();
   const files = await restoreFiles(data);
-  if (await change((d) => Object.assign(d, data), false, files)) {
-    sessionStorage.removeItem("peopleDraft");
+  if (
+    await change(
+      (d) => {
+        if ((d.revision ?? null) !== revision)
+          throw Error(
+            "The event changed while the backup was opening. Review the latest data and try again.",
+          );
+        Object.assign(d, data);
+      },
+      false,
+      files,
+    )
+  ) {
+    try {
+      sessionStorage.removeItem("peopleDraft");
+    } catch {
+      /* Storage disabled. */
+    }
     report("Event data updated.");
   }
 }
 export function Settings({ db, present, mute }) {
   const s = db.settings;
-  const [cached, ready] = useState(false);
+  const [cached, ready] = useState(null);
   useEffect(() => {
-    if (import.meta.env.PROD && navigator.serviceWorker)
-      navigator.serviceWorker.ready.then(() => ready(true));
+    if (!import.meta.env.PROD) return;
+    if (!navigator.serviceWorker) {
+      ready(false);
+      return;
+    }
+    let cancelled = false;
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => ready(false), 15000);
+    channel.port1.onmessage = (e) => {
+      clearTimeout(timer);
+      ready(e.data);
+    };
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        if (!cancelled)
+          reg.active.postMessage("check-offline", [channel.port2]);
+      })
+      .catch(() => {
+        if (!cancelled) ready(false);
+      });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      channel.port1.close();
+    };
   }, []);
   function set(k, v) {
     change((d) => {
@@ -285,16 +343,18 @@ export function Settings({ db, present, mute }) {
         <small>
           {cached
             ? "Ready for offline use"
-            : import.meta.env.DEV
-              ? "Offline caching is available in the production build."
-              : "Waiting for the offline cache. Keep this tab online."}
+            : cached === false
+              ? "Offline cache incomplete. Reconnect and reopen the app before going offline."
+              : import.meta.env.DEV
+                ? "Offline caching is available in the production build."
+                : "Waiting for the offline cache. Keep this tab online."}
         </small>
         <p>Save a backup before changing browsers or clearing site data.</p>
         <div className="row">
           <Button
             icon={Download}
             onClick={() =>
-              backup(db)
+              backup()
                 .then((json) =>
                   download("KKC-backup.json", json, "application/json"),
                 )

@@ -1,11 +1,14 @@
 import React from "react";
 import { Sparkle } from "lucide-react";
 
+export const leanEffects =
+  (navigator.hardwareConcurrency || 8) <= 4 ||
+  (navigator.deviceMemory || 8) <= 4;
 // A single static tree per surface. Motion is composited in CSS.
 export const Snow = React.memo(function Snow() {
   return (
     <div className="snow" aria-hidden="true">
-      {Array.from({ length: 28 }, (_, i) => (
+      {Array.from({ length: leanEffects ? 12 : 28 }, (_, i) => (
         <i
           key={i}
           style={{
@@ -57,3 +60,63 @@ export const FestivalFrame = React.memo(function FestivalFrame() {
     </div>
   );
 });
+
+export function celebrate(canvas) {
+  const c = canvas.getContext("2d"),
+    colors = ["#ffda60", "#ff425d", "#56ed92", "#fff8e7", "#f6a024"];
+  const sparks = Array.from({ length: leanEffects ? 64 : 180 }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    v: 0.12 + Math.random() * 0.25,
+    color: colors[i % 5],
+  }));
+  let frame;
+  const start = performance.now();
+  function draw(now) {
+    if (now - start > 10000) {
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    canvas.style.opacity = String(Math.min(1, (start + 10000 - now) / 1200));
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      t = now / 1000;
+    if (w !== canvas.width || h !== canvas.height) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    c.clearRect(0, 0, w, h);
+    for (const p of sparks) {
+      c.fillStyle = p.color;
+      c.fillRect(
+        p.x * w + Math.sin(t * 2 + p.y * 13) * 30,
+        ((p.y + p.v * t) % 1) * h,
+        5,
+        10 * Math.cos(t * 5 + p.x * 7),
+      );
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = (t * 0.63 + i * 0.36) % 1;
+      c.globalAlpha = 1 - u;
+      for (let j = 0; j < (leanEffects ? 22 : 54); j++) {
+        const distance = Math.sqrt(u) * w * (0.06 + (j % 2) * 0.04);
+        c.fillStyle = colors[(i + j) % 5];
+        c.fillRect(
+          (0.1 + i * 0.27) * w + Math.cos(j * 2.4) * distance,
+          (0.25 + (i % 2) * 0.25 + u * u * 0.1) * h +
+            Math.sin(j * 2.4) * distance,
+          5,
+          5,
+        );
+      }
+    }
+    c.globalAlpha = 1;
+    frame = requestAnimationFrame(draw);
+  }
+  frame = requestAnimationFrame(draw);
+  return () => {
+    cancelAnimationFrame(frame);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.style.opacity = "";
+  };
+}

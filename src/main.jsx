@@ -19,14 +19,12 @@ import {
   X,
 } from "lucide-react";
 import "@fontsource-variable/nunito";
-import "@fontsource/fredoka-one/latin.css";
 import "./style.css";
 import "./party.css";
 import { WheelStage, WheelStandby } from "./Wheel";
 import { Button, go } from "./ui";
 import Dashboard, { Banner } from "./Dashboard";
 import { FestivalFrame } from "./Festival";
-import { Race, Winners } from "./Live";
 import { get, load, change, subscribe, report } from "./store";
 import { start, plan, advanceSpin } from "./model";
 import { unlock, sync, prepare, stopPreview } from "./audio";
@@ -35,6 +33,9 @@ const page = (loader, key) =>
   lazy(() => loader().then((m) => ({ default: m[key] })));
 const manage = () => import("./Manage"),
   admin = () => import("./Admin");
+const live = () => import("./Live");
+const Race = page(live, "Race"),
+  Winners = page(live, "Winners");
 const pages = {
   dashboard: ["Dashboard", LayoutDashboard, Dashboard],
   race: ["Duck Race", Flag, lazy(() => import("./Setup"))],
@@ -53,6 +54,10 @@ function present() {
   else pop.focus();
 }
 function full() {
+  if (!document.fullscreenEnabled)
+    return report(
+      "This browser does not allow fullscreen. Use the browser fullscreen shortcut.",
+    );
   const op = document.fullscreenElement
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen();
@@ -60,7 +65,7 @@ function full() {
 }
 let starting = false;
 async function begin(demo = false, game = "race") {
-  if (starting) return;
+  if (starting || !get()) return;
   const active = get().active;
   if (game === "wheel" && active?.game === "wheel") {
     if (active.landed && active.dismissed && !active.auto) {
@@ -77,8 +82,16 @@ async function begin(demo = false, game = "race") {
     full();
   starting = true;
   try {
-    await prepare(get());
+    await Promise.all([
+      prepare(get(), game),
+      game === "race" ? live() : import("./Setup"),
+    ]);
     await change((d) => start(d, demo, Date.now(), game));
+  } catch (error) {
+    report(
+      "Unable to prepare the game. Check the offline cache and reload before starting.",
+    );
+    console.error(error);
   } finally {
     starting = false;
   }
@@ -90,7 +103,10 @@ function pause() {
     if (a.paused) {
       a.started += Date.now() - a.paused;
       a.paused = null;
-    } else a.paused = Date.now();
+    } else {
+      if (Date.now() >= a.started + 3000 + a.duration * 1000) return false;
+      a.paused = Date.now();
+    }
   }, true);
 }
 const mute = () =>
@@ -126,6 +142,7 @@ function App() {
       window.scrollTo(0, 0);
     }
     function onKey(e) {
+      if (e.isComposing || e.target.closest("dialog")) return;
       if (
         e.ctrlKey &&
         e.key === "Enter" &&
@@ -168,13 +185,19 @@ function App() {
       )
         return;
       if (e.key.toLowerCase() === "f") full();
+      // The presentation has no authority to change the draw or the mixer.
+      if (p) return;
       if (e.key.toLowerCase() === "m") {
         unlock();
         mute();
       }
-      if (e.code === "Space" && !db.result) {
+      if (
+        e.code === "Space" &&
+        !db.result &&
+        !e.target.closest("summary,a,button")
+      ) {
         if (db.active?.game === "wheel") {
-          if (!p && db.active.dismissed && !e.target.closest("button")) {
+          if (db.active.dismissed) {
             e.preventDefault();
             begin(false, "wheel");
           }
@@ -183,13 +206,7 @@ function App() {
         e.preventDefault();
         unlock();
         if (db.active) pause();
-        else
-          begin(
-            false,
-            (p ? db.stage === "wheel" : location.hash === "#wheel")
-              ? "wheel"
-              : "race",
-          );
+        else begin(false, location.hash === "#wheel" ? "wheel" : "race");
       }
     }
     function audio() {
@@ -197,11 +214,17 @@ function App() {
         unlock();
       }
     }
+    function visibility() {
+      document.documentElement.toggleAttribute("data-hidden", document.hidden);
+    }
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("notice", notify);
     window.addEventListener("hashchange", hash);
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", audio);
     return () => {
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("notice", notify);
       window.removeEventListener("hashchange", hash);
       window.removeEventListener("keydown", onKey);
@@ -214,9 +237,11 @@ function App() {
       document.title =
         "KKC Christmas Party" +
         (key !== "dashboard" && !presentation ? " – " + pages[key][0] : "");
-      if (presentation) sync(db);
+      // This effect also covers directly switching an existing organizer tab
+      // into or out of presentation mode without an IndexedDB change.
+      sync(db);
     }
-  }, [db, presentation, key]);
+  }, [!!db, presentation, key]);
   const stage = ["race", "wheel"].includes(key) ? key : "dashboard";
   useEffect(() => {
     if (!db || presentation || db.active || db.result || db.stage === stage)
@@ -326,7 +351,10 @@ class Boundary extends React.Component {
     return this.state.error ? (
       <div className="empty">
         <h2>Unable to display the raffle</h2>
-        <p>Reload to recover your saved event.</p>
+        <p>
+          Check the connection or offline cache and reload to recover the saved
+          draw. Keep this browser’s site data.
+        </p>
         <Button onClick={() => location.reload()}>Reload</Button>
       </div>
     ) : (
@@ -338,7 +366,15 @@ class Boundary extends React.Component {
 subscribe(() => sync(get()));
 createRoot(document.getElementById("root")).render(
   <Boundary>
-    <App />
+    <Suspense
+      fallback={
+        <p role="status" className="empty">
+          Opening game…
+        </p>
+      }
+    >
+      <App />
+    </Suspense>
   </Boundary>,
 );
 load().catch(() => {
@@ -347,7 +383,7 @@ load().catch(() => {
 });
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker
-    .register("/sw.js")
+    .register("/sw.js", { updateViaCache: "none" })
     .catch(() =>
       report("Offline cache unavailable. Stay connected and reload."),
     );

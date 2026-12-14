@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Users,
   UserCheck,
@@ -16,12 +15,11 @@ import {
   CirclePlay,
 } from "lucide-react";
 import { Button, Empty, go } from "./ui";
-import { eligibility, place, games, plan } from "./model";
+import { eligibility, place, games } from "./model";
 import { Snow, Stars } from "./Festival";
 import { Wheel } from "./Wheel";
 export function Banner({ db, present }) {
   const stage = present ? db.stage : "dashboard";
-  const wheel = stage === "wheel";
   const ready = stage === "wheel" || stage === "race";
   return (
     <div className={"hero party-hero " + stage}>
@@ -43,11 +41,7 @@ export function Banner({ db, present }) {
       </div>
       {stage !== "race" && (
         <div className="hero-wheel">
-          <Wheel
-            small={!wheel}
-            entries={wheel ? plan(db, "wheel").entrants : undefined}
-            logo={db.settings.logo}
-          />
+          <Wheel small logo={db.settings.logo} />
         </div>
       )}
     </div>
@@ -108,18 +102,26 @@ export default function Dashboard({ db, begin, present }) {
     .slice(0, 4);
   const race = eligibility(db, "race"),
     wheel = eligibility(db, "wheel");
-  const ducks = db.people.filter((p) => race(p) === "Eligible").length;
-  const spins = db.people.filter((p) => wheel(p) === "Eligible").length;
-  const eligible = db.people.filter(
-    (p) => race(p) === "Eligible" || wheel(p) === "Eligible",
-  ).length;
+  let ducks = 0,
+    spins = 0,
+    eligible = 0,
+    enabled = 0;
+  for (const p of db.people) {
+    if (!p.enabled) continue;
+    enabled++;
+    const canRace = race(p) === "Eligible",
+      canSpin = wheel(p) === "Eligible";
+    if (canRace) ducks++;
+    if (canSpin) spins++;
+    if (canRace || canSpin) eligible++;
+  }
   const stats = [
     [
       Users,
       "mint",
       "Total Participants",
       db.people.length,
-      db.people.filter((p) => p.enabled).length + " enabled",
+      enabled + " enabled",
     ],
     [
       UserCheck,
