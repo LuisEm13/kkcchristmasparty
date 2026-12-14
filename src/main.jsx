@@ -45,13 +45,18 @@ const pages = {
   settings: ["Settings", Settings, page(admin, "Settings")],
 };
 function present() {
+  const { availWidth, availHeight, availLeft, availTop } = window.screen;
   const pop = window.open(
     location.pathname + "#presentation",
     "kkc-projector",
-    "popup,width=1280,height=720",
+    `popup,fullscreen,left=${availLeft ?? 0},top=${availTop ?? 0},width=${availWidth},height=${availHeight}`,
   );
   if (!pop) report("Allow pop-ups to open the presentation window.");
-  else pop.focus();
+  else {
+    pop.focus();
+    // An existing named window may stay mounted when Present is pressed again.
+    pop.postMessage("kkc-present", location.origin);
+  }
 }
 function full() {
   if (!document.fullscreenEnabled)
@@ -62,6 +67,78 @@ function full() {
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen();
   op.catch(report);
+}
+function PresentationFullscreen() {
+  const [prompt, setPrompt] = useState(false);
+  useEffect(() => {
+    let pending = false,
+      disposed = false;
+    const active = () =>
+      document.fullscreenElement ||
+      matchMedia("(display-mode: fullscreen)").matches;
+    function changed() {
+      // Respect a deliberate exit, including Escape, until the next Present.
+      setPrompt(false);
+    }
+    async function enter() {
+      if (pending || active() || !document.fullscreenEnabled) return;
+      pending = true;
+      try {
+        // New popups usually have no transient user activation. Avoid a
+        // rejected request when the browser can tell us that in advance.
+        if (!navigator.userActivation?.isActive) {
+          const permission = await navigator.permissions
+            ?.query({ name: "fullscreen", allowWithoutGesture: true })
+            .catch(() => null);
+          if (disposed || active()) return;
+          if (permission?.state === "denied") {
+            setPrompt(true);
+            return;
+          }
+        }
+        await document.documentElement.requestFullscreen();
+      } catch {
+        if (!disposed && !active()) setPrompt(true);
+      } finally {
+        pending = false;
+      }
+    }
+    function reopen(event) {
+      if (
+        event.origin === location.origin &&
+        event.source === window.opener &&
+        event.data === "kkc-present"
+      )
+        enter();
+    }
+    document.addEventListener("fullscreenchange", changed);
+    window.addEventListener("message", reopen);
+    enter();
+    return () => {
+      disposed = true;
+      document.removeEventListener("fullscreenchange", changed);
+      window.removeEventListener("message", reopen);
+    };
+  }, []);
+  useEffect(() => {
+    if (!prompt) return;
+    function activate(event) {
+      if (!event.target.closest("button,a") && !document.fullscreenElement)
+        full();
+    }
+    document.addEventListener("click", activate);
+    return () => document.removeEventListener("click", activate);
+  }, [prompt]);
+  return (
+    <Button
+      className={"projectToggle" + (prompt ? " awaiting" : "")}
+      aria-label="Toggle fullscreen"
+      icon={Maximize}
+      onClick={full}
+    >
+      {prompt && "Click anywhere for fullscreen"}
+    </Button>
+  );
 }
 let starting = false;
 async function begin(demo = false, game = "race") {
@@ -326,14 +403,7 @@ function App() {
           </main>
         </>
       )}
-      {presentation && (
-        <Button
-          className="projectToggle"
-          aria-label="Toggle fullscreen"
-          icon={Maximize}
-          onClick={full}
-        />
-      )}
+      {presentation && <PresentationFullscreen />}
       {message && (
         <div role="status" className="notice">
           {message}

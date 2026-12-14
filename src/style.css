@@ -1326,9 +1326,16 @@ aside h3 svg {
   position: fixed;
   right: 1vw;
   bottom: 1vw;
+  z-index: 4;
   opacity: 0.12;
 }
-.projectToggle:hover {
+.projectToggle.awaiting {
+  max-width: 96vw;
+  font-size: 0.875rem;
+  opacity: 0.88;
+}
+.projectToggle:hover,
+.projectToggle:focus-visible {
   opacity: 1;
 }
 .celebration {
