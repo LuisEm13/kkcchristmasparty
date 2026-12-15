@@ -9,41 +9,26 @@ import {
   Settings,
   History,
   ArrowRight,
-  CloudCheck,
-  Star,
   Zap,
   CirclePlay,
 } from "lucide-react";
 import { Button, Empty, go } from "./ui";
-import { eligibility, place, games } from "./model";
-import { Snow, Stars } from "./Festival";
+import { defaults, eligibility, place, games } from "./model";
+import { EventBanner, EventPoster, Stars } from "./Festival";
 import { Wheel } from "./Wheel";
-export function Banner({ db, present }) {
-  const stage = present ? db.stage : "dashboard";
-  const ready = stage === "wheel" || stage === "race";
+export function Standby({ db }) {
+  const { logo } = db.settings;
+  const name = db.settings.name.trim() || defaults.name;
+  if (db.stage !== "race") return <EventPoster logo={logo} />;
   return (
-    <div className={"hero party-hero " + stage}>
-      <Snow />
-      <Stars />
-      <div aria-hidden="true" className="hero-lights" />
-      <div className="heroText">
-        <div className="eyebrow">
-          <Star fill="currentColor" size={15} />
-          {ready
-            ? db.settings.name
-            : (db.settings.name !== "KKC Christmas Party" &&
-                db.settings.name) ||
-              "Duck Race  •  Wheel of Names"}
-          <Star fill="currentColor" size={15} />
-        </div>
-        <h1>{ready ? games[stage] : "KKC Christmas Party"}</h1>
-        <p>{ready ? "Get ready to play!" : "Let the Christmas fun begin!"}</p>
+    <div className="standby">
+      <div className="race-intro">
+        <Stars />
+        <img src={logo || "/navidad/kkc.svg"} alt="" />
+        <p>{name}</p>
+        <h1>{games.race}</h1>
+        <p>Get ready to play!</p>
       </div>
-      {stage !== "race" && (
-        <div className="hero-wheel">
-          <Wheel small logo={db.settings.logo} />
-        </div>
-      )}
     </div>
   );
 }
@@ -58,9 +43,11 @@ function Games({ db, begin }) {
           const spin = key === "wheel";
           return (
             <article key={key} className={"game-card " + key}>
-              <div className="game-art">
-                {spin && <Wheel small logo={db.settings.logo} />}
-              </div>
+              {spin && (
+                <div className="game-art">
+                  <Wheel small logo={db.settings.logo} />
+                </div>
+              )}
               <div className="game-info">
                 <h3>{name}</h3>
                 <p>
@@ -90,6 +77,7 @@ function Games({ db, begin }) {
   );
 }
 export default function Dashboard({ db, begin, present }) {
+  const name = db.settings.name.trim() || defaults.name;
   const races = db.history.filter((r) => !db.voids[r.number]);
   const total = races.reduce((n, r) => n + r.count, 0);
   const recent = races
@@ -118,7 +106,7 @@ export default function Dashboard({ db, begin, present }) {
   const stats = [
     [
       Users,
-      "mint",
+      "amber",
       "Total Participants",
       db.people.length,
       enabled + " enabled",
@@ -149,14 +137,13 @@ export default function Dashboard({ db, begin, present }) {
   ];
   return (
     <>
-      <Banner db={db} />
+      <EventBanner />
+      <h1 className={name === defaults.name ? "sr-only" : "event-name"}>
+        {name}
+      </h1>
       <Games db={db} begin={begin} />
-      <div className="row spread overview">
+      <div className="overview">
         <h2>Event Overview</h2>
-        <small className="row">
-          <CloudCheck size={17} />
-          Saved locally
-        </small>
       </div>
       <div className="stats">
         {stats.map(([Icon, color, label, n, sub]) => (
@@ -179,7 +166,7 @@ export default function Dashboard({ db, begin, present }) {
             Quick Actions
           </h2>
           {[
-            [Users, "mint", "Manage Participants", "participants"],
+            [Users, "amber", "Manage Participants", "participants"],
             [Monitor, "rose", "Open Presentation", "present"],
             [History, "lilac", "Winner History", "history"],
             [Settings, "slate", "Settings", "settings"],

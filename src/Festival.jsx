@@ -1,5 +1,92 @@
 import React from "react";
-import { Sparkle } from "lucide-react";
+import { CalendarDays, CloudCheck, MapPin, Sparkle } from "lucide-react";
+
+export function EventBanner() {
+  return (
+    <div className="event-banner">
+      <img
+        className="event-poster"
+        src="/pascua.webp"
+        width="2172"
+        height="724"
+        alt="Pascua de Navidad — KKC Christmas Celebration 2026"
+        fetchPriority="high"
+      />
+      <Stars />
+    </div>
+  );
+}
+
+// The audience sees a single full-screen composition, separate from the lobby banner.
+export function EventPoster({ logo }) {
+  return (
+    <main className="standby celebration-poster">
+      <img className="poster-logo" src={logo || "/navidad/kkc.svg"} alt="KKC" />
+      <h1 className="poster-art">
+        <img
+          src="/navidad/pascua.webp"
+          alt="Pascua de Navidad"
+          width="1659"
+          height="948"
+          fetchPriority="high"
+        />
+        <span
+          className="poster-plaque"
+          role="img"
+          aria-label="KKC Christmas Celebration 2026 — Kapatirang Kristiano sa Coloong Inc."
+        />
+      </h1>
+      <div className="poster-boards">
+        <div className="poster-board poster-date">
+          <time dateTime="2026-12-20">
+            December <b>20</b> 2026
+          </time>
+          <span>
+            <MapPin aria-hidden="true" />
+            KKC Worship Hall
+          </span>
+        </div>
+        <div className="poster-board poster-verse">
+          <h2>Luke 2:10–11</h2>
+          <blockquote>
+            <sup>10</sup> But the angel said to them, “Do not be afraid. I bring
+            you good news that will cause great joy for all the people.
+            <br />
+            <sup>11</sup> Today in the town of David a Savior has been born to
+            you; he is the Messiah, the Lord.”
+          </blockquote>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function EventDetails() {
+  return (
+    <div className="event-details">
+      <time dateTime="2026-12-20">
+        <CalendarDays />
+        December 20, 2026
+      </time>
+      <span>
+        <MapPin />
+        KKC Worship Hall
+      </span>
+    </div>
+  );
+}
+
+export function EventFooter() {
+  return (
+    <footer className="noprint">
+      <EventDetails />
+      <small className="row">
+        <CloudCheck size={17} />
+        Saved locally
+      </small>
+    </footer>
+  );
+}
 
 export const leanEffects =
   (navigator.hardwareConcurrency || 8) <= 4 ||
@@ -55,15 +142,13 @@ export const FestivalFrame = React.memo(function FestivalFrame() {
   return (
     <div className="festival-frame" aria-hidden="true">
       <Snow />
-      <div className="boughs" />
-      <div className="boughs lower" />
     </div>
   );
 });
 
 export function celebrate(canvas) {
   const c = canvas.getContext("2d"),
-    colors = ["#ffda60", "#ff425d", "#56ed92", "#fff8e7", "#f6a024"];
+    colors = ["#ffda60", "#ff425d", "#f7b15f", "#fff8e7", "#f6a024"];
   const sparks = Array.from({ length: leanEffects ? 64 : 180 }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),

@@ -1,7 +1,7 @@
 /* Party lobby */
 .top .brand {
   font-size: 20px;
-  letter-spacing: -0.3px;
+  letter-spacing: 0.04em;
   gap: 12px;
 }
 .top nav a {
@@ -14,8 +14,9 @@
 }
 @media (max-width: 1300px) {
   .top .brand {
-    font-size: 17px;
-    max-width: 184px;
+    font-size: 16px;
+    gap: 8px;
+    max-width: 205px;
     white-space: normal;
   }
   .top .brand .crest {
@@ -54,123 +55,501 @@
     font-size: 13px;
   }
 }
-.party-hero {
-  aspect-ratio: 5.45;
-  min-height: 210px;
+/* Pascua de Navidad */
+[data-theme] {
+  --fiesta: url(/navidad/fiesta.webp);
 }
-.party-hero .heroText {
-  padding: 0 0 0 4%;
-  width: 57%;
+@media (max-aspect-ratio: 1/1) {
+  [data-theme] {
+    --fiesta: url(/navidad/fiesta-mobile.webp);
+  }
+}
+[data-theme]:has(> .festival-frame) {
+  background: var(--velvet);
+  min-height: 100dvh;
+}
+.festival-frame {
+  background:
+    linear-gradient(#320003a6, #30000452 32%, #23000396),
+    var(--fiesta) center / 100% 100%;
+}
+.festival-frame:has(~ main .event-banner) {
+  background-image:
+    linear-gradient(#380003ce 0%, #400004a1 49%, #2c000473), var(--fiesta);
+}
+.festival-frame .snow i {
+  background: #ffe397;
+  opacity: 0.45;
+}
+main.shell {
+  --title-height: clamp(90px, 7.5vw, 114px);
   position: relative;
-  z-index: 1;
+  padding-block: clamp(14px, 1.65vw, 24px) 26px;
 }
-.party-hero h1 {
-  font-size: 4.38cqw;
-  margin: 0.74cqw 0 0.85cqw;
+.event-banner,
+.game-card,
+.race-intro {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--velvet), var(--velvet)) padding-box,
+    var(--gilt) border-box;
+  box-shadow: 0 6px 18px #1b00074d;
 }
-.party-hero .eyebrow {
-  font-size: 1.1cqw;
-  letter-spacing: 0.14em;
-}
-.party-hero p {
-  font-size: 1.79cqw;
-  font-weight: 800;
-  color: #ffedb6;
-}
-.party-hero .hero-wheel {
-  position: absolute;
-  width: 14%;
-  top: 50%;
-  left: 52.3%;
-  transform: translateY(-47%) rotate(-11deg);
-}
-.party-hero.dashboard:before {
-  background-size: 65% 110%;
-  mask-image: linear-gradient(90deg, transparent 43%, black 59%);
-}
-.standby .party-hero {
-  aspect-ratio: 16/9;
-  width: min(100vw, 177.77778dvh);
-  max-height: 100dvh;
-  min-height: 0;
-}
-.standby .party-hero:not(.wheel):before {
-  background-size: auto 75%;
-  background-position: right bottom;
-  mask-image: linear-gradient(0deg, black 35%, transparent 72%);
-}
-.standby .party-hero:not(.wheel) .heroText {
-  align-self: flex-start;
-  padding-top: 6%;
+.event-poster {
+  display: block;
   width: 100%;
+  height: auto;
 }
-.standby .party-hero.dashboard .hero-wheel {
-  width: 27%;
-  top: 32%;
-  left: 68%;
+.event-banner .twinkles {
+  mask-image: linear-gradient(90deg, black 25%, transparent 31% 69%, black 75%);
 }
-.standby .party-hero .eyebrow {
-  font-size: 1.6cqw;
+.title {
+  display: grid;
+  grid-template-columns: 1fr minmax(31%, auto) 1fr;
+  align-items: center;
+  gap: 15px;
+  min-height: var(--title-height);
+  margin-bottom: 20px;
 }
-.standby .party-hero h1 {
-  font-size: 5.4cqw;
+.title-copy {
+  grid-column: 2;
 }
-.standby .party-hero p {
+.title-copy,
+.event-name {
+  text-align: center;
+  text-shadow: 0 2px 5px #240000;
+}
+.title h1,
+.event-name {
+  font:
+    600 clamp(27px, 2.7vw, 42px)/1.18 Oswald,
+    sans-serif;
+  letter-spacing: 0.055em;
+  color: #ffdda0;
+  text-transform: uppercase;
+  text-shadow:
+    0 2px #751607,
+    0 4px 12px #300;
+}
+.title h1:before,
+.title h1:after,
+.event-name:before,
+.event-name:after {
+  content: "";
+  display: inline-block;
+  width: 0.56em;
+  height: 0.56em;
+  background: url(/bethlehem.svg) center / contain no-repeat;
+  vertical-align: 12%;
+  margin: 0 0.4em;
+}
+.title p {
+  font:
+    italic clamp(15px, 1.25vw, 19px)/1.35 Lora,
+    Georgia,
+    serif;
+  text-wrap: balance;
+  color: var(--cream);
+  margin: 6px auto 0;
+  max-width: 31em;
+}
+.title-actions {
+  justify-content: flex-end;
+}
+.title-actions .btn {
+  border-radius: 999px;
+}
+.title-actions .btn:not(.gold) {
+  color: #ffe8ba;
+  background: #32070ef5;
+  border-color: #ffcf7f9e;
+}
+.title-actions .btn:not(.gold):enabled:hover {
+  background: #8d1411;
+}
+.title-actions .btn:disabled {
+  opacity: 0.73;
+}
+@media (max-width: 1200px) {
+  .title-actions {
+    gap: 7px;
+  }
+  .title-actions .btn {
+    padding: 9px 11px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 1000px) {
+  main.shell {
+    --title-height: 130px;
+  }
+  .title {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+    gap: 13px;
+    padding-top: 15px;
+    margin-bottom: 22px;
+  }
+  .title-actions {
+    justify-content: center;
+  }
+  .title p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) {
+  .title {
+    padding-top: clamp(15px, 4svh, 42px);
+  }
+  .title h1 {
+    font-size: clamp(23px, 7.4vw, 27px);
+  }
+  .title p {
+    max-width: 78vw;
+  }
+  .title-actions .btn {
+    padding: 9px 12px;
+    gap: 5px;
+    min-height: 40px;
+  }
+  .title p {
+    margin-top: 4px;
+  }
+  .event-banner {
+    border-radius: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .title-actions .btn {
+    font-size: 13px;
+  }
+  .title-actions .btn:not(:only-child) svg {
+    display: none;
+  }
+}
+.event-name {
+  margin-top: 0.45em;
+}
+.standby:has(.race-intro) {
+  gap: 2.5dvh;
+  padding: 2dvh 0;
+  background:
+    linear-gradient(#39000059, #29000059),
+    var(--fiesta) center / 100% 100%,
+    var(--velvet);
+}
+/* Scale the arch and signs as one poster with room for the side boards. */
+.standby.celebration-poster {
+  position: relative;
+  height: 100dvh;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background:
+    var(--fiesta) center / 100% 100% no-repeat,
+    var(--velvet);
+  text-align: center;
+  color: var(--cream);
+}
+.poster-logo {
+  position: absolute;
+  left: 2.6vw;
+  top: 3dvh;
+  width: min(7vw, 12dvh);
+  height: min(6vw, 10dvh);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px #250000);
+}
+.poster-art {
+  width: min(57vw, 105dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 1dvh 1dvh #230000b3);
+  flex: none;
+}
+.poster-art img {
+  width: 100%;
+  height: auto;
+}
+/* Show only the engraved plaque from the KKC frame, including the name ribbon. */
+.poster-plaque {
+  display: block;
+  width: 76%;
+  aspect-ratio: 640/244;
+  margin-top: -3.4%;
+  background: url(/navidad/frame.webp) center 98.97% / 187.5% auto no-repeat;
+  clip-path: polygon(
+    3.3% 6%,
+    4.3% 3%,
+    96% 3%,
+    97% 6%,
+    97% 75%,
+    99% 79%,
+    99.5% 85%,
+    99% 91%,
+    97.5% 95%,
+    96% 97%,
+    4% 97%,
+    2.5% 95%,
+    1% 91%,
+    0.6% 85%,
+    1% 79%,
+    3.3% 75%
+  );
+}
+.poster-boards {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(88.75vw, 170dvh);
+  display: flex;
+  justify-content: space-between;
+}
+.poster-board {
+  width: 22%;
+  aspect-ratio: 1.22;
+  container-type: inline-size;
+  background: url(/navidad/wood.webp) center / 102% 111% no-repeat;
+  filter: drop-shadow(0 1dvh 0.7dvh #210100bf);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: Oswald, sans-serif;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: 0.035em;
+  text-shadow: 0 2px 3px #210500;
+}
+.poster-date {
+  transform: rotate(-2deg);
+  text-transform: uppercase;
+}
+.poster-date time {
+  font-size: 9.7cqw;
+  color: #ffcc69;
+}
+.poster-date b {
+  display: block;
+  color: var(--cream);
+  font-size: 2.65em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.poster-date span {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 7cqw;
+  margin-top: 0.76em;
+}
+.poster-date svg {
+  width: 1.15em;
+  height: 1.15em;
+  color: #ffbe47;
+}
+.poster-verse {
+  transform: rotate(2deg);
+}
+.poster-verse h2 {
+  color: #ffcc69;
+  font-weight: inherit;
+  font-size: 8cqw;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  margin-bottom: 0.3em;
+}
+.poster-verse blockquote {
+  font-size: 5.8cqw;
+  width: 86%;
+  line-height: 1.27;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+.celebration-poster ~ .projectToggle:not(.awaiting, :hover, :focus-visible) {
+  opacity: 0;
+}
+@media (max-aspect-ratio: 1/1) {
+  .standby.celebration-poster {
+    gap: 2.4dvh;
+  }
+  .poster-art {
+    width: min(96vw, 64dvh);
+  }
+  .poster-boards {
+    position: static;
+    width: min(93vw, 66dvh);
+    transform: none;
+  }
+  .poster-board {
+    width: 49%;
+    aspect-ratio: 1.16;
+  }
+}
+@media (max-aspect-ratio: 7/10) {
+  .poster-logo {
+    position: static;
+    width: min(16vw, 10dvh);
+    height: 7dvh;
+  }
+  .poster-board {
+    aspect-ratio: 1.08;
+  }
+  .poster-verse blockquote {
+    font-size: 5.9cqw;
+  }
+}
+.race-intro {
+  width: min(96vw, 185dvh);
+  padding: min(4.7vw, 9dvh) 3%;
+  text-align: center;
+  color: var(--cream);
+  container-type: inline-size;
+  background:
+    linear-gradient(90deg, #490003a8, transparent 69%) padding-box,
+    url(/fiesta-duck.webp) center / cover padding-box,
+    var(--gilt) border-box;
+}
+.race-intro > :is(img, p, h1) {
+  width: 50%;
+}
+.race-intro img {
+  height: 7cqw;
+  object-fit: contain;
+  margin-bottom: 1cqw;
+}
+.race-intro p {
+  color: #ffdf8a;
   font-size: 2.2cqw;
+  font-weight: 800;
+}
+.race-intro h1 {
+  font: 780 7cqw/1.3 var(--heading);
+}
+footer,
+.event-details,
+.event-details > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+footer {
+  margin-top: 20px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid #ffcf7f5c;
+  background: #320407eb;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+@media print {
+  [data-theme]:has(> .festival-frame),
+  .title {
+    background: white;
+    color: black;
+  }
+  .title {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    box-shadow: none;
+    border: 0;
+  }
+  .title h1,
+  .title p {
+    color: black;
+    text-shadow: none;
+  }
+  .title h1:before,
+  .title h1:after,
+  .title-actions {
+    display: none;
+  }
+}
+.event-details {
+  text-shadow: 0 1px 4px #250000;
+  color: #ffe1a2;
+  font-weight: 800;
+  gap: 1.4em;
+  flex-wrap: wrap;
+}
+.event-details svg {
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--gold);
+}
+footer small {
+  color: var(--cream);
 }
 .overview {
-  margin: 22px 0 13px;
+  margin: 21px 0 16px;
+}
+.overview h2 {
+  justify-content: center;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font:
+    600 clamp(20px, 1.85vw, 27px)/1.25 Oswald,
+    sans-serif;
+  color: #ffe1a1;
+  text-shadow: 0 2px 3px #210000;
+  gap: 0.6em;
+}
+.overview h2:before,
+.overview h2:after {
+  content: "";
+  width: min(18%, 150px);
+  height: 0.95em;
+  background:
+    url(/bethlehem.svg) right center/auto 100% no-repeat,
+    linear-gradient(90deg, transparent, #e8ab42) left center/calc(100% - 1.2em)
+      1px no-repeat;
+}
+.overview h2:after {
+  transform: scaleX(-1);
 }
 .games {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  gap: 20px;
 }
 .game-card {
-  min-width: 0;
   isolation: isolate;
-  position: relative;
-  overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 4px 12px #68351929;
-  border: 2px solid #e8b953;
+  min-width: 0;
   color: var(--snow);
-  background: var(--wine);
+  display: flex;
+  align-items: center;
+  aspect-ratio: 3.05;
+  background:
+    linear-gradient(90deg, #5f0006aa 10%, #76030588 46%, transparent 62%)
+      padding-box,
+    url(/fiesta-duck.webp) center / cover padding-box,
+    var(--gilt) border-box;
 }
 .game-card.wheel {
-  background: var(--pine);
-}
-.game-card:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url(/flurries.svg);
-  opacity: 0.4;
-  z-index: -2;
+  background:
+    linear-gradient(90deg, #600306cf, transparent 80%) padding-box,
+    url(/navidad.webp) right center / 114% auto padding-box,
+    var(--gilt) border-box;
 }
 .game-art {
   position: absolute;
+  width: 43%;
   inset: 0 0 0 auto;
-  width: 51%;
   z-index: -1;
   display: grid;
   place-items: center;
-}
-.game-art:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url(/hero.webp) right center/auto 100% no-repeat;
-  mask-image: linear-gradient(90deg, transparent, #000 30%);
-  z-index: -1;
-}
-.wheel .game-art:before {
-  background: url(/scene.webp) 78% center/auto 100%;
-  opacity: 0.67;
+  container-type: size;
 }
 .game-art .wheel-disc {
-  width: min(68%, 145px);
-  margin: 8px -17% 0 0;
+  width: min(78cqw, 82cqh);
   transform: rotate(10deg);
   transition: transform 0.5s;
 }
@@ -178,40 +557,39 @@
   transform: rotate(-7deg) scale(1.04);
 }
 .game-info {
-  padding: 24px;
+  padding: 22px 4.4%;
+  width: 100%;
 }
 .game-info h3 {
-  font: 400 clamp(24px, 2.05vw, 33px)/1.12 var(--display);
+  font: 780 clamp(24px, 2.48vw, 36px)/1.12 var(--heading);
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 3px #20030869;
 }
 .game-info p {
-  color: #fff1c6;
+  color: #fff1d7;
   font-size: 15px;
-  margin: 6px 0 18px;
-  max-width: 59%;
+  margin: 8px 0 20px;
+  max-width: 58%;
   text-wrap: balance;
 }
 .game-info .btn {
   font-size: 14px;
-  padding: 10px 13px;
+  padding: 10px 14px;
   gap: 6px;
   font-weight: 900;
 }
 .game-info .row {
-  gap: 9px;
+  gap: 10px;
 }
 .game-info .btn.glass {
-  background: #4b091fbd;
-}
-.wheel .btn.glass {
-  background: #063e2cca;
+  background: #54050bcc;
+  border-color: #ffde96bb;
+  box-shadow: none;
 }
 .game-info .btn.glass:hover {
   background: #672430;
 }
-.wheel .btn.glass:hover {
-  background: #25654e;
-}
-@media (max-width: 1150px) {
+@media (max-width: 1200px) {
   .game-info {
     padding: 18px;
   }
@@ -221,92 +599,67 @@
   }
   .game-info p {
     font-size: 14px;
-  }
-  .game-art {
-    width: 47%;
+    margin: 6px 0 14px;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1050px) {
   .games {
     gap: 12px;
+  }
+  .game-card {
+    aspect-ratio: auto;
+  }
+  .game-card.race {
+    background:
+      linear-gradient(90deg, #750208 22%, #750208db 43%, transparent 62%)
+        padding-box,
+      url(/fiesta-duck.webp) 81% center / cover padding-box,
+      var(--gilt) border-box;
   }
   .game-info .row {
     flex-direction: column;
     align-items: stretch;
     width: 52%;
+    gap: 7px;
   }
   .game-info p {
     min-height: 42px;
   }
-  .game-art {
-    width: 50%;
-  }
   .game-art .wheel-disc {
-    width: 83%;
+    width: min(84cqw, 84cqh);
   }
 }
 @media (max-width: 680px) {
   .games {
     grid-template-columns: 1fr;
   }
+  .game-card {
+    border-radius: 14px;
+  }
+  .overview {
+    margin: 17px 0 12px;
+  }
   .game-info {
-    padding: 17px 14px;
+    padding: 16px 14px;
   }
   .game-info h3 {
-    font-size: 22px;
+    font-size: clamp(21px, 5.7vw, 28px);
   }
   .game-info p {
-    margin-bottom: 10px;
-    max-width: 60%;
+    margin-bottom: 11px;
     font-size: 13px;
     min-height: 0;
-  }
-  .game-info .row {
-    gap: 6px;
   }
   .game-info .btn {
     min-height: 36px;
     font-size: 12px;
   }
-  .game-art:before {
-    background-position: 78% center;
+  footer {
+    justify-content: center;
+    font-size: 13px;
   }
-  .hero.party-hero:not(.standby .hero) {
-    padding-bottom: 44%;
-    min-height: 0;
-    aspect-ratio: auto;
-  }
-  .party-hero .heroText {
-    padding: 11% 2% 0;
-    width: 100%;
-  }
-  .party-hero h1 {
-    font-size: 8.3cqw;
-    margin: 1.5cqw 0;
-  }
-  .party-hero p {
-    font-size: 4.3cqw;
-  }
-  .party-hero .eyebrow {
-    font-size: 2.7cqw;
-  }
-  .hero.party-hero.dashboard:before {
-    background-size: 127% auto;
-    background-position: right bottom;
-    mask-image: linear-gradient(0deg, black 32%, transparent 57%);
-  }
-  .party-hero.dashboard .hero-wheel {
-    left: 6%;
-    top: 74%;
-    width: 31%;
-  }
-  .standby .party-hero {
-    padding-bottom: 0;
-    align-items: center;
-  }
-  .standby .party-hero.wheel .heroText {
-    padding: 0;
-    width: 52%;
+  .event-details {
+    gap: 0.8em;
   }
 }
 /* Wheel artwork. Only the prepainted inner disc rotates. */
@@ -385,26 +738,26 @@
 }
 .preview-wheel,
 .spin-scene {
-  background:
-    linear-gradient(#03143842, #041b37a3),
-    url(/scene.webp) center/cover;
   position: relative;
   isolation: isolate;
 }
 .preview-wheel {
+  background:
+    linear-gradient(#37000724, #31000450),
+    url(/navidad.webp) center / cover;
   align-self: stretch;
   display: grid;
   place-items: center;
-  border-radius: 24px;
+  border-radius: 19px;
   border: 2px solid var(--gold);
   min-width: 0;
   min-height: 370px;
   max-height: 735px;
-  box-shadow: 0 6px 18px #5b311933;
+  box-shadow: 0 6px 18px #1b000740;
 }
 .spin-target {
   display: block;
-  width: min(88%, 70dvh, 670px);
+  width: min(88%, 89cqh, 670px);
   border-radius: 50%;
   cursor: pointer;
   transition: filter 0.2s;
@@ -442,8 +795,8 @@
 .wheel-setup .preview-wheel {
   position: sticky;
   top: var(--header-clearance);
-  /* Leave room for the title above a full-size wheel on tall screens. */
-  height: min(100dvh - 145px, max(660px, 100dvh - 238px));
+  container-type: size;
+  height: calc(100dvh - var(--header-height) - var(--title-height) - 68px);
   align-self: start;
 }
 @media (min-width: 821px) {
@@ -476,7 +829,7 @@
 }
 .spinning .raceTitle h1,
 .spinning .raceTitle h2 {
-  font: 400 clamp(16px, 2.4cqw, 5dvh)/1.2 var(--display);
+  font: 750 clamp(16px, 2.4cqw, 5dvh)/1.2 var(--heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -485,6 +838,13 @@
   font-size: clamp(12px, 2cqw, 4dvh);
   white-space: nowrap;
   color: #ffe395;
+}
+.spin-scene,
+.celebration.wheel-project {
+  background:
+    linear-gradient(#37000714, #31000433),
+    var(--fiesta) center / 100% 100% no-repeat,
+    var(--velvet);
 }
 .spin-scene {
   flex: 1;
@@ -528,7 +888,7 @@
   border: 1px solid #ebc376;
   border-radius: 12px;
   padding: 10px 14px;
-  color: var(--pine);
+  color: var(--ink);
 }
 .spin-summary ol {
   max-height: 20vh;
@@ -565,18 +925,20 @@ dialog.spin-reveal.projected {
   padding: 0 0 0 4vw;
 }
 dialog.spin-reveal::backdrop {
-  background: linear-gradient(90deg, #03131907, #00181f55 55%, #00181fce);
+  background: linear-gradient(90deg, #25000009, #24030555 55%, #240305ce);
   backdrop-filter: none;
 }
 dialog.projected::backdrop {
-  background: linear-gradient(90deg, #00181fc9, #03131907 65%);
+  background: linear-gradient(90deg, #240305c9, #25000009 65%);
 }
 .spin-reveal .callout {
   position: relative;
   width: 39vw;
   text-align: center;
   padding: clamp(18px, 2.4vw, 72px) 1.6vw;
-  background: radial-gradient(ellipse at top, #b81631, #790d22 78%);
+  background:
+    url(/starlight.svg) center / 390px,
+    radial-gradient(ellipse at top, #9a170e, #5d0508 78%);
   border: 3px solid #ffd976;
   border-radius: clamp(16px, 2vw, 65px);
   box-shadow:
@@ -625,14 +987,17 @@ dialog.projected::backdrop {
   animation: glimmer 0.62s infinite alternate;
 }
 .spin-reveal h2 {
-  font: 400 clamp(21px, 3vw, 8dvh)/1.2 var(--display);
+  font: 750 clamp(21px, 3vw, 8dvh)/1.2 var(--heading);
   color: #fff3cf;
   margin: 0.28em 0 0.62em;
+}
+.callout p {
+  color: var(--cream);
 }
 .callout strong {
   display: block;
   background: #fff6dc;
-  color: #05472f;
+  color: var(--wine);
   border-block: 3px solid #eda92b;
   overflow-wrap: anywhere;
   padding: 0.45em 0.22em;
@@ -693,6 +1058,7 @@ dialog.projected::backdrop {
     grid-template-columns: 1fr;
   }
   .wheel-setup .preview-wheel {
+    container-type: normal;
     height: auto;
     min-height: 0;
     position: relative;

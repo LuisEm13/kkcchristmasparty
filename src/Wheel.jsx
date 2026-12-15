@@ -14,7 +14,7 @@ import { change } from "./store";
 
 import { SPIN_MS, REVEAL_MS, dial, progress, pointer } from "./spin";
 
-const palette = ["#b91c1c", "#f5c451", "#096044", "#fff3d4"];
+const palette = ["#b91c1c", "#f5c451", "#630a19", "#fff3d4"];
 const TAU = Math.PI * 2;
 // Paint names on their wedges only. Dense fields keep equal areas even
 // when the text would be too small to read.
@@ -309,7 +309,7 @@ export function WheelStandby({ db }) {
     <div className="standby live spinning project">
       <div className="arena">
         <div className="raceTitle">
-          <img src={db.settings.logo || "/kkc.webp"} alt="" />
+          <img src={db.settings.logo || "/navidad/kkc.svg"} alt="" />
           <div className="grow">
             <h1>Wheel of Names</h1>
             <div className="row">
@@ -396,7 +396,7 @@ export function WheelStage({ db, presentation = false, begin }) {
     <div className="live spinning project">
       <div className="arena">
         <div className="raceTitle">
-          <img src={db.settings.logo || "/kkc.webp"} alt="" />
+          <img src={db.settings.logo || "/navidad/kkc.svg"} alt="" />
           <div className="grow">
             <h2>{raceLabel(a)}</h2>
             <div className="row">

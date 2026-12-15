@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="490" height="420">
+  <g fill="#ffce73" opacity=".38">
+    <path id="star" transform="translate(22 118)" d="M0-20 1-2 8-8 2-1 16 0 2 1 8 8 1 2 0 20-1 2-8 8-2 1-16 0-2-1-8-8-1-2Z"/>
+    <use xlink:href="#star" transform="translate(330 190) scale(.67)"/>
+    <use xlink:href="#star" transform="translate(183 309) scale(.42)"/>
+    <use xlink:href="#star" transform="translate(271 16) scale(.3)"/>
+    <path stroke="#ffd885" stroke-width="2.4" stroke-linecap="round" d="M62 15h.1M132 29h.1M206 216h.1M29 300h.1M168 402h.1M136 160h.1M305 342h.1M414 270h.1M366 155h.1M440 87h.1M368 388h.1M473 179h.1"/>
+  </g>
+</svg>

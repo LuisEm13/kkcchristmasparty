@@ -224,7 +224,7 @@ export function Race({ db, presentation, pause, full, mute, present }) {
     <div className={"live " + (presentation ? "project" : "")}>
       <div className="arena">
         <div className="raceTitle">
-          <img alt="" src={db.settings.logo || "/kkc.webp"} />
+          <img alt="" src={db.settings.logo || "/navidad/kkc.svg"} />
           <div className="grow">
             <h2>{raceLabel(a)}</h2>
             <div className="row">
@@ -378,7 +378,13 @@ export function Winners({ db, presentation, mute }) {
       go(page);
   }
   return (
-    <div className="celebration">
+    <div
+      className={
+        presentation && r.game === "wheel"
+          ? "celebration wheel-project"
+          : "celebration"
+      }
+    >
       <div className="spotlights" aria-hidden="true" />
       <Snow />
       <Stars />

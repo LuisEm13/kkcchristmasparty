@@ -3,7 +3,7 @@ import { Field, Button, Toggle, Title, go, SearchBox, Exclusion } from "./ui";
 import { change, report } from "./store";
 import { plan, shuffleWheel, canShuffleWheel } from "./model";
 import { wheelEntries } from "./spin";
-import { Play, Users, Flag, Monitor, Shuffle } from "lucide-react";
+import { Play, Users, Flag, Monitor, Shuffle, FerrisWheel } from "lucide-react";
 
 import { Wheel, WheelStage } from "./Wheel";
 import { LiveLevels } from "./Levels";
@@ -100,7 +100,7 @@ export default function Setup({ db, begin, present, mute, game }) {
               : "Choose how many ducks win and how long they race."
         }
         actions={
-          <Button icon={Monitor} onClick={present}>
+          <Button className="gold" icon={Monitor} onClick={present}>
             Open presentation
           </Button>
         }
@@ -129,7 +129,7 @@ export default function Setup({ db, begin, present, mute, game }) {
           </section>
         ) : (
           <section className="panel padded stack">
-            <h2>
+            <h2 className="panel-heading">
               <Flag />
               Race setup
             </h2>
@@ -159,6 +159,10 @@ export default function Setup({ db, begin, present, mute, game }) {
         <section className="panel padded stack">
           {wheel && (
             <>
+              <h2 className="panel-heading">
+                <FerrisWheel />
+                Wheel setup
+              </h2>
               <fieldset disabled={locked}>
                 <Presets
                   label="Number of winners"
@@ -229,7 +233,7 @@ export default function Setup({ db, begin, present, mute, game }) {
             </>
           )}
           <fieldset className="stack" disabled={locked}>
-            <div className="row spread">
+            <div className={wheel ? "row spread" : "panel-heading row spread"}>
               <h2>
                 <Users />
                 Participants

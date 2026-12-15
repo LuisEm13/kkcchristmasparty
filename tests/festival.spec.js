@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("Christmas header stays attached to the corners while scrolling the wheel", async ({
+test("The fiesta background stays below the header while scrolling the wheel", async ({
   page,
 }) => {
   await page.goto("/#wheel");
@@ -12,7 +12,7 @@ test("Christmas header stays attached to the corners while scrolling the wheel",
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(80);
     const header = await page.locator("header").boundingBox();
-    const corners = await page.locator(".boughs:not(.lower)").boundingBox();
+    const corners = await page.locator(".festival-frame").boundingBox();
     expect(header.y).toBe(0);
     expect(corners.y).toBe(header.height - 2);
   }
@@ -35,7 +35,11 @@ test("Organizer screens fit phone, tablet and desktop with reduced motion offlin
   });
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator(".hero .snow")).toBeHidden();
+  const poster = page.getByRole("img", { name: /Pascua de Navidad/ });
+  await expect(poster).toBeVisible();
+  await poster.evaluate((img) => img.decode());
+  await expect(page.locator(".event-banner .twinkles")).toBeHidden();
+  await expect(page.getByText("KKC Worship Hall")).toBeVisible();
   await expect(page.locator("nav a")).toHaveCount(6);
   for (const [width, height] of [
     [320, 640],
@@ -57,6 +61,20 @@ test("Organizer screens fit phone, tablet and desktop with reduced motion offlin
     })) {
       await page.goto("/#" + route);
       await expect(page.locator("main h1")).toHaveText(label);
+      if (route === "dashboard") {
+        await expect(poster).toBeVisible();
+        await expect(poster).toHaveAttribute("src", "/pascua.webp");
+        const banner = await poster.boundingBox();
+        expect(Math.abs(banner.width / banner.height - 3)).toBeLessThan(0.06);
+      } else {
+        await expect(page.locator(".event-banner, .event-poster")).toHaveCount(
+          0,
+        );
+        await expect(
+          page.getByRole("heading", { level: 1, name: label, exact: true }),
+        ).toBeVisible();
+      }
+      await expect(page.getByText("KKC Worship Hall")).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );

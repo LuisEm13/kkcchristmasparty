@@ -7,7 +7,7 @@
 <use xlink:href="#lamp" transform="translate(16 4) rotate(9)" color="#ffcc46"/>
 <use xlink:href="#lamp" transform="translate(48 8) rotate(7)" color="#ff5445"/>
 <use xlink:href="#lamp" transform="translate(81 11)" color="#ffcf43"/>
-<use xlink:href="#lamp" transform="translate(114 12)" color="#65dfa3"/>
+<use xlink:href="#lamp" transform="translate(114 12)" color="#ffedbf"/>
 <use xlink:href="#lamp" transform="translate(146 12)" color="#ffcf43"/>
 <use xlink:href="#lamp" transform="translate(179 11)" color="#ff5343"/>
 <use xlink:href="#lamp" transform="translate(212 8) rotate(-7)" color="#ffcf43"/>

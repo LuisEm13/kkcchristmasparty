@@ -66,7 +66,7 @@ export function AudioSettings({ db, mute }) {
   );
   return (
     <section className="panel padded mt-5 audio-settings">
-      <div className="row spread">
+      <div className="panel-heading row spread">
         <h2>
           <Music size={21} />
           Event sounds

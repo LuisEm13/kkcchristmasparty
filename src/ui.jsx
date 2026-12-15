@@ -17,12 +17,12 @@ export function Button({ icon: Icon, children, className = "", ...props }) {
 }
 export function Title({ children, actions, sub }) {
   return (
-    <div className="title row">
-      <div>
+    <div className="title">
+      <div className="title-copy">
         <h1>{children}</h1>
         {sub && <p>{sub}</p>}
       </div>
-      <div className="row">{actions}</div>
+      {actions && <div className="row title-actions">{actions}</div>}
     </div>
   );
 }
@@ -51,13 +51,14 @@ export function Modal({ title, children, close }) {
   return (
     <dialog
       ref={ref}
+      className="event-dialog"
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
     >
-      <div className="row spread mb-5">
+      <div className="panel-heading row spread mb-5">
         <h2>{title}</h2>
         <Button className="plain" aria-label="Close" icon={X} onClick={close} />
       </div>

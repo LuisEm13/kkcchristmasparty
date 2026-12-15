@@ -2,7 +2,9 @@
 
 One offline-capable Christmas raffle for Duck Race and Wheel of Names. Both games share a participant roster, eligibility rules, sound library and draw history. Use one organizer computer and an optional presentation window on a second display. The production bundle includes local fonts, illustrations, fourteen original WAV and lossless FLAC recordings, the spreadsheet importer and offline cache.
 
-![Dashboard](artwork/home.png)
+![Pascua de Navidad dashboard](artwork/pascua-dashboard.webp)
+
+[View the mobile layout](artwork/pascua-mobile.webp)
 
 ## Run locally
 
@@ -51,21 +53,23 @@ Download **KKC-backup.json** from the original organizer after the current draw 
 
 ## Festival display
 
-Both games use the same Christmas theme. Before a draw, switch the organizer between Duck Race and Wheel of Names to change the presentation preview. The original logo and duck banner ship with the app. An uploaded race background replaces the default village and bridge. The river and race markers stay visible.
+The dashboard, games, participant list, history and settings share the Pascua de Navidad theme. The wide banner appears on the dashboard only. Open **Present** or **Open Presentation** from the dashboard to show the full-screen Pascua de Navidad poster with the December 20 celebration date, KKC Worship Hall and Luke 2:10–11. The poster uses the event logo from Settings and the celebration title on the KKC artwork. Before a draw, switch the organizer between Duck Race and Wheel of Names to change the presentation preview. An uploaded race background replaces the default village and bridge. The river and race markers stay visible.
 
 To reduce motion, enable the device’s reduced-motion preference. This turns off decorative animations, camera zoom, moving scenery, speed streaks, and confetti. The wheel displays its final position without rotating, ducks still race on the same clock, and the presentation still cycles through long results lists. The **Confetti & fireworks** switch in Settings controls the celebration independently when motion is enabled.
 
-![Wheel setup](artwork/wheel.png)
+![Christmas race with live leaderboard](artwork/pascua-race.webp)
 
-![Wheel winner announcement](artwork/spin.png)
+![Christmas winner reveal](artwork/pascua-winners.webp)
 
-![Wheel announcement on the projector](artwork/project.png)
+![Wheel setup](artwork/pascua-wheel.webp)
 
-![The compact starting group in a 50-duck race](artwork/flock.png)
+![Wheel of Names on the projector](artwork/pascua-wheel-presentation.webp)
 
-![Christmas race with live leaderboard](artwork/live.png)
+![Wheel winner announcement](artwork/pascua-spin.webp)
 
-![Christmas winner reveal](artwork/winners.png)
+![Wheel announcement on the projector](artwork/pascua-project.webp)
+
+View the [Duck Race setup](artwork/pascua-setup.webp), [Participants](artwork/pascua-participants.webp), [Winner History](artwork/pascua-history.webp), [Settings](artwork/pascua-settings.webp) and [full-screen event poster](artwork/pascua-presentation.webp).
 
 ## Event sounds
 
@@ -138,4 +142,4 @@ The unit suite covers sampling, winner uniqueness, eligibility, restoration, mig
 
 For a repeatable local performance sample, start the production preview and run `npm run profile` in a second terminal. This runs three isolated Edge sessions, loads 500 synthetic participants and samples the race canvas. See [the readiness report](READINESS.md) for the methodology and limitations.
 
-The [artwork notes](artwork/README.md) contain the generation prompts. Run `node artwork/optimize.mjs` to rebuild the WebP files from the original artwork and supplied KKC logo. The duck sprites are drawn from local vector paths. The default recordings are generated locally with a Node.js synthesizer. The bundled fonts are Nunito and Fredoka One from Fontsource.
+The [artwork notes](artwork/README.md) contain the generation prompts. The Pascua de Navidad illustrations are bundled as WebP files in `public/`. Run `node artwork/optimize.mjs` to rebuild the original winter artwork and supplied KKC logo. The duck sprites are drawn from local vector paths. The default recordings are generated locally with a Node.js synthesizer. The bundled fonts are DM Sans, Lora, Nunito, Fraunces, Oswald and Fredoka One from Fontsource.

@@ -174,7 +174,7 @@ export function Participants({ db }) {
         sub={db.people.length + " registered"}
         actions={
           <Button
-            className="primary"
+            className="gold"
             icon={Plus}
             onClick={() => {
               if (!draft) set({ text: "" });
@@ -188,7 +188,7 @@ export function Participants({ db }) {
         Participants
       </Title>
       <section className="panel padded">
-        <div className="row spread">
+        <div className="panel-heading row spread">
           <SearchBox
             value={q}
             onChange={(value) => {
@@ -267,7 +267,7 @@ export function Participants({ db }) {
           </Empty>
         ) : (
           <div className="scroll">
-            <table>
+            <table className="roster-table">
               <thead>
                 <tr>
                   <th>
@@ -330,7 +330,7 @@ export function Participants({ db }) {
                           (status(p) === "Winner"
                             ? "honey"
                             : p.enabled
-                              ? "mint"
+                              ? "amber"
                               : "rose")
                         }
                       >

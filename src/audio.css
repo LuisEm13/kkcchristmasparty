@@ -28,12 +28,12 @@
   padding: 0;
 }
 .sound-play.btn:not(.primary) {
-  color: var(--green);
-  background: #e8f5ef;
-  border-color: transparent;
+  color: var(--accent);
+  background: #ffe9bd;
+  border-color: #d9ac5f;
 }
 .sound-play.btn:hover:not(:disabled) {
-  background: var(--green);
+  background: var(--accent);
   color: white;
 }
 .sound-name small {

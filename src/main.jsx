@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useLayoutEffect,
   useSyncExternalStore,
   useState,
   lazy,
@@ -23,8 +24,8 @@ import "./style.css";
 import "./party.css";
 import { WheelStage, WheelStandby } from "./Wheel";
 import { Button, go } from "./ui";
-import Dashboard, { Banner } from "./Dashboard";
-import { FestivalFrame } from "./Festival";
+import Dashboard, { Standby } from "./Dashboard";
+import { EventFooter, FestivalFrame } from "./Festival";
 import { get, load, change, subscribe, report } from "./store";
 import { start, plan, advanceSpin } from "./model";
 import { unlock, sync, prepare, stopPreview } from "./audio";
@@ -120,7 +121,8 @@ function PresentationFullscreen() {
       window.removeEventListener("message", reopen);
     };
   }, []);
-  useEffect(() => {
+  // Register the fallback before the browser paints the click prompt.
+  useLayoutEffect(() => {
     if (!prompt) return;
     function activate(event) {
       if (!event.target.closest("button,a") && !document.fullscreenElement)
@@ -352,9 +354,7 @@ function App() {
       ) : presentation && db.stage === "wheel" ? (
         <WheelStandby db={db} />
       ) : presentation ? (
-        <div className="standby">
-          <Banner db={db} present />
-        </div>
+        <Standby db={db} />
       ) : (
         <>
           <FestivalFrame />
@@ -362,7 +362,7 @@ function App() {
             <div className="shell top">
               <a href="#dashboard" className="brand" inert={embedded}>
                 <span className="crest">
-                  <img alt="" src={db.settings.logo || "/kkc.webp"} />
+                  <img alt="" src={db.settings.logo || "/navidad/kkc.svg"} />
                 </span>
                 <span>KKC Christmas Party</span>
               </a>
@@ -397,8 +397,9 @@ function App() {
             </div>
           </header>
           <main className="shell">
-            <Suspense fallback={<p>Loading…</p>}>
+            <Suspense fallback={<p className="text-amber-100">Loading…</p>}>
               <Page {...props} />
+              <EventFooter />
             </Suspense>
           </main>
         </>

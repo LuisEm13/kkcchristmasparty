@@ -3,6 +3,49 @@ import { test, expect } from "@playwright/test";
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const fullscreen = (page) => page.evaluate(() => !!document.fullscreenElement);
 
+test("Dashboard presents the full event poster offline and restores it after game previews", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/#dashboard");
+  await expect(page.locator(".event-banner img")).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  const popup = page.waitForEvent("popup");
+  await button(page, "Present").click();
+  const view = await popup;
+  const poster = view.locator(".celebration-poster");
+  await expect(poster).toBeVisible();
+  await poster
+    .getByAltText("Pascua de Navidad")
+    .evaluate((img) => img.decode());
+  await expect(poster.locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-20",
+  );
+  await expect(poster.getByText("KKC Worship Hall")).toBeVisible();
+  await expect(poster.getByText("Luke 2:10–11")).toBeVisible();
+  await expect(
+    poster.getByRole("img", { name: /KKC Christmas Celebration 2026/ }),
+  ).toBeVisible();
+  await expect(view.locator(".event-banner, header, footer")).toHaveCount(0);
+  await expect(view.getByText(/kickoff|september/i)).toHaveCount(0);
+  await expect(page.locator(".event-banner")).toBeVisible();
+
+  for (const game of ["Duck Race", "Wheel of Names"]) {
+    await page.getByRole("link", { name: game, exact: true }).click();
+    await expect(view.locator(".standby h1")).toHaveText(game);
+    await expect(poster).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(poster).toBeVisible();
+  await button(page, "Open Presentation").click();
+  await expect(poster).toBeVisible();
+  expect(context.pages()).toHaveLength(2);
+});
+
 // Only alter the disposable browser context used by this test.
 async function openProjector(page, route, setting) {
   await page.goto("/#" + route);

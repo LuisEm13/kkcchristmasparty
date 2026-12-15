@@ -68,7 +68,7 @@ export function LiveLevels({ db }) {
       </Button>
       {open && (
         <Modal title="Audio levels" close={() => set(false)}>
-          <div className="stack text-[#192d2a]">
+          <div className="stack">
             <Levels settings={db.settings} />
             {db.mute && <p>Master audio is muted.</p>}
             <Button className="primary" onClick={() => set(false)}>

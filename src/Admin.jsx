@@ -60,7 +60,7 @@ export function History({ db }) {
               Copy
             </Button>
             <Button
-              className="primary"
+              className="gold"
               icon={Download}
               disabled={!records.length}
               onClick={() => results(records)}
@@ -72,7 +72,7 @@ export function History({ db }) {
       >
         Winner History
       </Title>
-      <div className="row mb-5 noprint">
+      <div className="panel history-filters noprint">
         <SearchBox
           placeholder="Search winners or draws"
           value={q}
@@ -104,7 +104,7 @@ export function History({ db }) {
             key={r.id ?? r.number}
             className="panel padded history-record"
           >
-            <div className="row spread">
+            <div className="panel-heading row spread">
               <h2>{raceLabel(r)}</h2>
               <p>{new Date(r.date).toLocaleString()}</p>
             </div>
@@ -267,7 +267,7 @@ export function Settings({ db, present, mute }) {
       <Title sub="Changes are saved on this device.">Settings</Title>
       <div className="columns">
         <section className="panel padded stack">
-          <h2>
+          <h2 className="panel-heading">
             <Palette />
             Event & appearance
           </h2>
@@ -291,7 +291,7 @@ export function Settings({ db, present, mute }) {
           />
           {select("theme", "Christmas theme", [
             "Christmas Red",
-            "Evergreen",
+            "Candlelight Gold",
             "Midnight Blue",
           ])}
           {select("quality", "Animation quality", ["High", "Medium", "Low"])}
@@ -300,7 +300,7 @@ export function Settings({ db, present, mute }) {
           {toggle("confetti", "Confetti & fireworks")}
         </section>
         <section className="panel padded stack">
-          <h2>
+          <h2 className="panel-heading">
             <Flag />
             Race defaults
           </h2>
@@ -336,7 +336,7 @@ export function Settings({ db, present, mute }) {
       </div>
       <AudioSettings db={db} mute={mute} />
       <section className="panel padded stack mt-5">
-        <h2>
+        <h2 className="panel-heading">
           <Database />
           Data & backup
         </h2>

@@ -18,7 +18,7 @@ const img = (src) => {
 const ready = (a) => a.complete && a.naturalWidth > 0;
 export function track(canvas, r, s, invalidate) {
   const ctx = canvas.getContext("2d", { alpha: false }),
-    bg = img(s.background || "/scene.webp"),
+    bg = img(s.background || "/pascua-village.webp"),
     bridge = s.background ? null : img("/bridge.svg"),
     motion = matchMedia("(prefers-reduced-motion: reduce)");
   const low = s.quality === "Low",
@@ -56,11 +56,11 @@ export function track(canvas, r, s, invalidate) {
     canvas.height = h * scale;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     river = ctx.createLinearGradient(0, h * 0.24, 0, h);
-    river.addColorStop(0, "#17549b");
-    river.addColorStop(0.13, "#227ecd");
-    river.addColorStop(0.48, "#19b6d8");
-    river.addColorStop(0.9, "#0077b4");
-    river.addColorStop(1, "#045087");
+    river.addColorStop(0, "#123c66");
+    river.addColorStop(0.13, "#205f9f");
+    river.addColorStop(0.48, "#278bcb");
+    river.addColorStop(0.9, "#0f5490");
+    river.addColorStop(1, "#123460");
     lighting = ctx.createRadialGradient(
       w * 0.64,
       h * 0.59,
@@ -114,7 +114,7 @@ export function track(canvas, r, s, invalidate) {
       width / 2 + 4,
       Math.min(w - width / 2 - 4, x + size),
     );
-    ctx.fillStyle = label === "START" ? "#0b5236" : "#990e22";
+    ctx.fillStyle = label === "START" ? "#773414" : "#990e22";
     ctx.strokeStyle = "#ffda6b";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -442,13 +442,13 @@ function labels(ctx, ranking, names, t, w, h, scale, follow, placed) {
       ctx.stroke();
     }
     ctx.fillStyle = gold ? "#ffdf71" : "#fff9e9f5";
-    ctx.strokeStyle = gold ? "#79251b" : "#0a3c39";
+    ctx.strokeStyle = gold ? "#79251b" : "#572117";
     ctx.lineWidth = Math.max(1.6, font * 0.105);
     ctx.beginPath();
     ctx.roundRect(x - width / 2, y - height / 2, width, height, font * 0.45);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = gold ? "#661622" : "#0a3732";
+    ctx.fillStyle = gold ? "#661622" : "#491510";
     ctx.fillText(text, x, y + font * 0.35, width - font * 0.6);
   }
 }
