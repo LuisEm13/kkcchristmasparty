@@ -313,9 +313,6 @@ function App() {
   }, []);
   useEffect(() => {
     if (db) {
-      document.title =
-        "KKC Christmas Party" +
-        (key !== "dashboard" && !presentation ? " – " + pages[key][0] : "");
       // This effect also covers directly switching an existing organizer tab
       // into or out of presentation mode without an IndexedDB change.
       sync(db);

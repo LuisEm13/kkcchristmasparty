@@ -43,6 +43,8 @@ test("Dashboard presents the full event poster offline and restores it after gam
   for (const game of ["Duck Race", "Wheel of Names"]) {
     await page.getByRole("link", { name: game, exact: true }).click();
     await expect(view.locator(".standby h1")).toHaveText(game);
+    await expect(page).toHaveTitle("KKC Christmas Party");
+    await expect(view).toHaveTitle("KKC Christmas Party");
     await expect(poster).toHaveCount(0);
     await expect(
       view.locator(".race-intro img, .raceTitle img"),
