@@ -60,15 +60,6 @@
     font-size: 13px;
   }
 }
-/* Pascua de Navidad */
-[data-theme] {
-  --fiesta: url(/navidad/fiesta.webp);
-}
-@media (max-aspect-ratio: 1/1) {
-  [data-theme] {
-    --fiesta: url(/navidad/fiesta-mobile.webp);
-  }
-}
 [data-theme]:has(> .festival-frame) {
   background: var(--velvet);
   min-height: 100dvh;

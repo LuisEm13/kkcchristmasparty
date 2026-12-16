@@ -25,7 +25,12 @@ import "./party.css";
 import { WheelStage, WheelStandby } from "./Wheel";
 import { Button, go } from "./ui";
 import Dashboard, { Standby } from "./Dashboard";
-import { EventFooter, EventLogo, FestivalFrame } from "./Festival";
+import {
+  EventFooter,
+  EventLoading,
+  EventLogo,
+  FestivalFrame,
+} from "./Festival";
 import { get, load, change, subscribe, report } from "./store";
 import { start, plan, advanceSpin } from "./model";
 import { unlock, sync, prepare, stopPreview } from "./audio";
@@ -327,7 +332,7 @@ function App() {
       d.stage = stage;
     }, true);
   }, [stage, presentation, !!db, !!db?.active, !!db?.result]);
-  if (!db) return <div className="empty">{message || "Opening raffle…"}</div>;
+  if (!db) return <EventLoading>{message}</EventLoading>;
   const props = {
     db,
     begin,
@@ -394,7 +399,7 @@ function App() {
             </div>
           </header>
           <main className="shell">
-            <Suspense fallback={<p className="text-amber-100">Loading…</p>}>
+            <Suspense fallback={<EventLoading />}>
               <Page {...props} />
               <EventFooter />
             </Suspense>
@@ -434,13 +439,7 @@ class Boundary extends React.Component {
 subscribe(() => sync(get()));
 createRoot(document.getElementById("root")).render(
   <Boundary>
-    <Suspense
-      fallback={
-        <p role="status" className="empty">
-          Opening game…
-        </p>
-      }
-    >
+    <Suspense fallback={<EventLoading />}>
       <App />
     </Suspense>
   </Boundary>,

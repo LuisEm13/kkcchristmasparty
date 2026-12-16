@@ -1,0 +1,76 @@
+/* The same fiesta artwork is available before and after React starts. */
+:root {
+  --fiesta: url(/navidad/fiesta.webp);
+}
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --fiesta: url(/navidad/fiesta-mobile.webp);
+  }
+}
+
+.event-loading {
+  --size: min(72vw, 49dvh, 520px);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse, #a60b0833, #33000440 75%),
+    var(--fiesta) center / 100% 100% no-repeat,
+    #500608;
+  color: #ffe1a0;
+  text-align: center;
+}
+
+.event-loading img {
+  width: var(--size);
+  height: var(--size);
+  scale: 1;
+  translate: 0 2.5%;
+  filter: drop-shadow(0 5px 10px #310000b3);
+}
+
+.event-loading span {
+  position: absolute;
+  top: calc(50% + var(--size) * 0.39);
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  max-width: 85%;
+  font:
+    600 clamp(15px, 2.35dvh, 24px)/1.4 Oswald,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  text-shadow: 0 2px 5px #300;
+}
+
+.event-loading span::before,
+.event-loading span::after {
+  content: "";
+  flex: 0 0 min(16vw, 4em);
+  height: 1em;
+  background:
+    url(/bethlehem.svg) right center / 1em no-repeat,
+    linear-gradient(90deg, transparent, #ffcf66) left center /
+      calc(100% - 0.5em) 1px no-repeat;
+}
+.event-loading span::after {
+  scale: -1 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-loading span::before,
+  .event-loading span::after {
+    animation: loading-glow 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes loading-glow {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      filter: drop-shadow(0 0 5px #ffb836);
+    }
+  }
+}

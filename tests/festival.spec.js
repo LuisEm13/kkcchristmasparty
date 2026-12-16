@@ -1,5 +1,42 @@
 import { test, expect } from "@playwright/test";
 
+test("The Christmas loading screen is visible before startup and clears when ready", async ({
+  page,
+}) => {
+  let resume;
+  const pending = new Promise((resolve) => (resume = resolve));
+  await page.route("**/*.js", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "commit" });
+  const loading = page.getByRole("status").filter({ hasText: "Loading…" });
+  try {
+    const logo = loading.getByRole("img", { name: "KKC Christmas Party" });
+    await expect(logo).toHaveAttribute("src", "/kkclogochristmas.png");
+    await logo.evaluate((img) => img.decode());
+    for (const [width, height, artwork] of [
+      [390, 844, "fiesta-mobile.webp"],
+      [1280, 720, "fiesta.webp"],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(loading).toHaveCSS("background-image", new RegExp(artwork));
+      const box = await logo.boundingBox();
+      expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
+      // The visible mark is just above the vertical midpoint of the PNG.
+      expect(Math.abs(box.y + box.height * 0.475 - height / 2)).toBeLessThan(1);
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(
+        0,
+      );
+    }
+  } finally {
+    resume();
+  }
+  await expect(page.locator(".event-banner")).toBeVisible();
+  await expect(loading).toBeHidden();
+});
+
 test("The fiesta background stays below the header while scrolling the wheel", async ({
   page,
 }) => {

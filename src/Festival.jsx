@@ -11,6 +11,16 @@ export function EventLogo({ logo, className = "", alt = "" }) {
   );
 }
 
+// Match the initial HTML while storage or a page module is loading.
+export function EventLoading({ children }) {
+  return (
+    <div className="event-loading" role="status">
+      <EventLogo alt="KKC Christmas Party" />
+      <span>{children || "Loading…"}</span>
+    </div>
+  );
+}
+
 export function EventBanner() {
   return (
     <div className="event-banner">

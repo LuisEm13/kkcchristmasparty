@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="/kkclogochristmas.png" />
+    <link rel="stylesheet" href="/src/loading.css" />
     <meta name="theme-color" content="#500608" />
     <meta
       name="description"
@@ -35,7 +36,16 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="event-loading" role="status">
+        <img
+          src="/kkclogochristmas.png"
+          alt="KKC Christmas Party"
+          fetchpriority="high"
+        />
+        <span>Loading…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
