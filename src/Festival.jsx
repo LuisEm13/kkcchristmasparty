@@ -5,7 +5,7 @@ export function EventLogo({ logo, className = "", alt = "" }) {
   return (
     <img
       className={logo ? className : `christmas-logo ${className}`.trim()}
-      src={logo || "/kkclogochristmas.png"}
+      src={logo || "/kkcchristmaslogo.png?v=4"}
       alt={alt}
     />
   );

@@ -696,7 +696,7 @@ footer small {
     0 1.2cqw 2cqw #28010970;
 }
 .hub .christmas-logo {
-  /* Keep the fish and hat, including the tail beside the KKC lettering. */
+  /* Keep the crowned fish and its tail beside the KKC lettering. */
   clip-path: polygon(0 0, 100% 0, 100% 55%, 28% 55%, 24% 65%, 0 65%);
   scale: 1.26;
   translate: 0 13%;

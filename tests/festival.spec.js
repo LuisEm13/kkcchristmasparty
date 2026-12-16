@@ -14,7 +14,7 @@ test("The Christmas loading screen is visible before startup and clears when rea
   const loading = page.getByRole("status").filter({ hasText: "Loading…" });
   try {
     const logo = loading.getByRole("img", { name: "KKC Christmas Party" });
-    await expect(logo).toHaveAttribute("src", "/kkclogochristmas.png");
+    await expect(logo).toHaveAttribute("src", "/kkcchristmaslogo.png?v=4");
     await logo.evaluate((img) => img.decode());
     for (const [width, height, artwork] of [
       [390, 844, "fiesta-mobile.webp"],
@@ -25,7 +25,7 @@ test("The Christmas loading screen is visible before startup and clears when rea
       const box = await logo.boundingBox();
       expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
       // The visible mark is just above the vertical midpoint of the PNG.
-      expect(Math.abs(box.y + box.height * 0.475 - height / 2)).toBeLessThan(1);
+      expect(Math.abs(box.y + box.height * 0.49 - height / 2)).toBeLessThan(1);
       expect(await page.evaluate(() => document.getAnimations().length)).toBe(
         0,
       );

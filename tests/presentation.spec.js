@@ -13,7 +13,7 @@ test("Dashboard presents the full event poster offline and restores it after gam
     await navigator.serviceWorker.ready;
   });
   await context.setOffline(true);
-  const logo = "/kkclogochristmas.png";
+  const logo = "/kkcchristmaslogo.png?v=4";
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", logo);
   await expect(page.locator(".crest img")).toHaveAttribute("src", logo);
   await expect(page.locator(".hub img")).toHaveAttribute("src", logo);

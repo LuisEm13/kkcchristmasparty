@@ -29,7 +29,7 @@
   width: var(--size);
   height: var(--size);
   scale: 1;
-  translate: 0 2.5%;
+  translate: 0 1%;
   filter: drop-shadow(0 5px 10px #310000b3);
 }
 
