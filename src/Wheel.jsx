@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { Trophy } from "lucide-react";
 import { Button } from "./ui";
-import { Snow, Stars, celebrate } from "./Festival";
+import { EventLogo, Snow, Stars, celebrate } from "./Festival";
 import {
   advanceSpin,
   dismissSpin,
@@ -201,7 +201,9 @@ export function Wheel({ entries = empty, spin, logo, small = false, onStop }) {
           names.length ? names.length + " wheel entries" : "Christmas wheel"
         }
       />
-      <img className="hub" src={logo || "/kkc.webp"} alt="" />
+      <span className="hub">
+        <EventLogo logo={logo} />
+      </span>
       <svg className="pointer" viewBox="0 0 100 72" aria-hidden="true">
         <path
           d="M4 36L80 5Q108 35 80 67Z"
@@ -309,7 +311,7 @@ export function WheelStandby({ db }) {
     <div className="standby live spinning project">
       <div className="arena">
         <div className="raceTitle">
-          <img src={db.settings.logo || "/navidad/kkc.svg"} alt="" />
+          <EventLogo logo={db.settings.logo} />
           <div className="grow">
             <h1>Wheel of Names</h1>
             <div className="row">
@@ -396,7 +398,7 @@ export function WheelStage({ db, presentation = false, begin }) {
     <div className="live spinning project">
       <div className="arena">
         <div className="raceTitle">
-          <img src={db.settings.logo || "/navidad/kkc.svg"} alt="" />
+          <EventLogo logo={db.settings.logo} />
           <div className="grow">
             <h2>{raceLabel(a)}</h2>
             <div className="row">

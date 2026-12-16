@@ -1,6 +1,16 @@
 import React from "react";
 import { CalendarDays, CloudCheck, MapPin, Sparkle } from "lucide-react";
 
+export function EventLogo({ logo, className = "", alt = "" }) {
+  return (
+    <img
+      className={logo ? className : `christmas-logo ${className}`.trim()}
+      src={logo || "/kkcchristmaslogo.png"}
+      alt={alt}
+    />
+  );
+}
+
 export function EventBanner() {
   return (
     <div className="event-banner">
@@ -21,7 +31,7 @@ export function EventBanner() {
 export function EventPoster({ logo }) {
   return (
     <main className="standby celebration-poster">
-      <img className="poster-logo" src={logo || "/navidad/kkc.svg"} alt="KKC" />
+      <EventLogo className="poster-logo" logo={logo} alt="KKC" />
       <h1 className="poster-art">
         <img
           src="/navidad/pascua.webp"

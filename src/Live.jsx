@@ -13,7 +13,7 @@ import {
   Monitor,
 } from "lucide-react";
 import { LiveLevels } from "./Levels";
-import { Snow, Stars, celebrate } from "./Festival";
+import { EventLogo, Snow, Stars, celebrate } from "./Festival";
 import { track } from "./track";
 import { Button, Duck, go, results } from "./ui";
 import { elapsed, finish, clock, place, raceLabel } from "./model";
@@ -224,7 +224,7 @@ export function Race({ db, presentation, pause, full, mute, present }) {
     <div className={"live " + (presentation ? "project" : "")}>
       <div className="arena">
         <div className="raceTitle">
-          <img alt="" src={db.settings.logo || "/navidad/kkc.svg"} />
+          <EventLogo logo={db.settings.logo} />
           <div className="grow">
             <h2>{raceLabel(a)}</h2>
             <div className="row">

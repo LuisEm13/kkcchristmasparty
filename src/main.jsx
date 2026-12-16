@@ -25,7 +25,7 @@ import "./party.css";
 import { WheelStage, WheelStandby } from "./Wheel";
 import { Button, go } from "./ui";
 import Dashboard, { Standby } from "./Dashboard";
-import { EventFooter, FestivalFrame } from "./Festival";
+import { EventFooter, EventLogo, FestivalFrame } from "./Festival";
 import { get, load, change, subscribe, report } from "./store";
 import { start, plan, advanceSpin } from "./model";
 import { unlock, sync, prepare, stopPreview } from "./audio";
@@ -362,7 +362,7 @@ function App() {
             <div className="shell top">
               <a href="#dashboard" className="brand" inert={embedded}>
                 <span className="crest">
-                  <img alt="" src={db.settings.logo || "/navidad/kkc.svg"} />
+                  <EventLogo logo={db.settings.logo} />
                 </span>
                 <span>KKC Christmas Party</span>
               </a>

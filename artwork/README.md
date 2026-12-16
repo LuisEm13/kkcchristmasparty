@@ -4,7 +4,9 @@
 
 The dashboard uses the 3:1 banner in `public/pascua.webp`. The built-in ImageGen tool adapted the supplied KKC poster for this banner. Its title, wooden sign, lanterns and ornaments are part of the image.
 
-`EventPoster` in `src/Festival.jsx` assembles a separate full-screen poster for the projector. The desktop and mobile fiesta backgrounds, KKC mark, title arch and wooden boards in `public/navidad/` come from the local KKC Photobooth project. The plaque is the lower sign from the KKC photo frame, bundled as `frame.webp` and positioned with CSS. The date, venue and scripture are live text. These assets are cached with the app.
+`EventPoster` in `src/Festival.jsx` assembles a separate full-screen poster for the projector. The desktop and mobile fiesta backgrounds, title arch and wooden boards in `public/navidad/` come from the local KKC Photobooth project. The plaque is the lower sign from the KKC photo frame, bundled as `frame.webp` and positioned with CSS. The date, venue and scripture are live text. These assets are cached with the app.
+
+The supplied `public/kkcchristmaslogo.png` is the browser icon and the default event logo. A logo chosen in Settings takes precedence on the organizer and projector screens. The shared link uses a 1440 × 810 capture of the poster with the default logo.
 
 The controls use DM Sans, Oswald and Lora. The duck avatars and racing sprites retain their original colors.
 

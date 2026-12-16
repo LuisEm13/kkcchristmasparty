@@ -13,11 +13,17 @@ test("Dashboard presents the full event poster offline and restores it after gam
     await navigator.serviceWorker.ready;
   });
   await context.setOffline(true);
+  const logo = "/kkcchristmaslogo.png";
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", logo);
+  await expect(page.locator(".crest img")).toHaveAttribute("src", logo);
+  await expect(page.locator(".hub img")).toHaveAttribute("src", logo);
   const popup = page.waitForEvent("popup");
   await button(page, "Present").click();
   const view = await popup;
   const poster = view.locator(".celebration-poster");
   await expect(poster).toBeVisible();
+  await expect(poster.locator(".poster-logo")).toHaveAttribute("src", logo);
+  await poster.locator(".poster-logo").evaluate((img) => img.decode());
   await poster
     .getByAltText("Pascua de Navidad")
     .evaluate((img) => img.decode());
@@ -38,6 +44,12 @@ test("Dashboard presents the full event poster offline and restores it after gam
     await page.getByRole("link", { name: game, exact: true }).click();
     await expect(view.locator(".standby h1")).toHaveText(game);
     await expect(poster).toHaveCount(0);
+    await expect(
+      view.locator(".race-intro img, .raceTitle img"),
+    ).toHaveAttribute("src", logo);
+    if (game === "Wheel of Names") {
+      await expect(view.locator(".hub img")).toHaveAttribute("src", logo);
+    }
   }
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(poster).toBeVisible();

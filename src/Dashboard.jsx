@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Button, Empty, go } from "./ui";
 import { defaults, eligibility, place, games } from "./model";
-import { EventBanner, EventPoster, Stars } from "./Festival";
+import { EventBanner, EventLogo, EventPoster, Stars } from "./Festival";
 import { Wheel } from "./Wheel";
 export function Standby({ db }) {
   const { logo } = db.settings;
@@ -24,7 +24,7 @@ export function Standby({ db }) {
     <div className="standby">
       <div className="race-intro">
         <Stars />
-        <img src={logo || "/navidad/kkc.svg"} alt="" />
+        <EventLogo logo={logo} />
         <p>{name}</p>
         <h1>{games.race}</h1>
         <p>Get ready to play!</p>
