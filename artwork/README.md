@@ -62,4 +62,10 @@ Stylized concept artwork for a Christmas video game parallax background. Extra w
 
 ## trophy.webp
 
+The current 400 × 267 WebP was exported from a transparent edit made with the built-in ImageGen tool. The edit prompt follows.
+
+> Remove only the red Santa hat, white trim and pompom from the trophy. Restore the uncovered gold rim and right handle to match the left. Preserve the gold star, red base, gifts, holly, confetti, sparkles, 3D style and 3:2 framing. Keep the background transparent.
+
+### Original prompt
+
 Isolated spot illustration, transparent background, centered, landscape 3:2. A single adorable gleaming golden trophy cup with small star embossed on its front on a red base, a festive red plush Santa hat draped over one corner of its rim. Two miniature green and red Christmas presents with big bows, tiny holly leaves, gold star sparkles, sparse confetti around it. Highly polished cute and simple 3D toy render, soft lighting, bright clear colors, crisp edges. No text, no characters, no scenery, no backdrop.
