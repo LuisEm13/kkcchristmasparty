@@ -378,13 +378,7 @@ export function Winners({ db, presentation, mute }) {
       go(page);
   }
   return (
-    <div
-      className={
-        presentation && r.game === "wheel"
-          ? "celebration wheel-project"
-          : "celebration"
-      }
-    >
+    <div className="celebration">
       <div className="spotlights" aria-hidden="true" />
       <Snow />
       <Stars />

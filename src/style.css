@@ -640,8 +640,8 @@ dialog {
 .panel-heading,
 .history-filters {
   background:
-    linear-gradient(100deg, #4e0407ed, #810d0dd9 60%, #620005a6) padding-box,
-    url(/navidad.webp) right 32% / cover padding-box,
+    linear-gradient(100deg, #4e0407f5, #810d0dde 46%, #20000399 73%) padding-box,
+    var(--fiesta-wide) right 9% / cover padding-box,
     var(--gilt) border-box;
   color: var(--cream);
 }
@@ -660,10 +660,13 @@ dialog {
 .padded h2.panel-heading svg {
   color: #ffda7a;
 }
+.panel-heading .link {
+  text-shadow: 0 1px 3px #270000;
+}
 h2.panel-heading {
   background:
-    linear-gradient(90deg, #620307cf, #7a090612 85%) padding-box,
-    url(/navidad.webp) right 18% / 125% auto padding-box;
+    linear-gradient(90deg, #620307f5, #620307b8 52%, #4c000420 90%) padding-box,
+    var(--fiesta-wide) right 12% / 125% auto padding-box;
 }
 .history-filters {
   display: grid;
@@ -1162,7 +1165,7 @@ aside {
   width: 22%;
   background:
     linear-gradient(var(--velvet) 66%, #47030780),
-    url(/navidad.webp) right bottom / auto 36% no-repeat,
+    var(--fiesta-wide) right bottom / auto 36% no-repeat,
     var(--velvet);
   position: relative;
   border-left: 0.2cqw solid var(--gold);
@@ -1281,10 +1284,6 @@ aside h3 svg {
 }
 .celebration {
   height: 100dvh;
-  background:
-    linear-gradient(#3000052e, #31000345),
-    url(/navidad.webp) center / cover;
-  background-blend-mode: normal;
   gap: 1.35dvh;
   padding: 2.2dvh 0;
   position: relative;

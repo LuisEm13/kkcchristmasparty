@@ -1,6 +1,7 @@
 /* The same fiesta artwork is available before and after React starts. */
 :root {
-  --fiesta: url(/navidad/fiesta.webp);
+  --fiesta-wide: url(/navidad/fiesta.webp);
+  --fiesta: var(--fiesta-wide);
 }
 @media (max-aspect-ratio: 1/1) {
   :root {

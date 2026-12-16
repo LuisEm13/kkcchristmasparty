@@ -531,8 +531,9 @@ footer small {
 }
 .game-card.wheel {
   background:
-    linear-gradient(90deg, #600306cf, transparent 80%) padding-box,
-    url(/navidad.webp) right center / 114% auto padding-box,
+    linear-gradient(90deg, #600306ed, #600306a6 44%, transparent 80%)
+      padding-box,
+    var(--fiesta-wide) right top / 110% auto padding-box,
     var(--gilt) border-box;
 }
 .game-art {
@@ -753,7 +754,8 @@ footer small {
 .preview-wheel {
   background:
     linear-gradient(#37000724, #31000450),
-    url(/navidad.webp) center / cover;
+    var(--fiesta-wide) center / 100% 100% no-repeat,
+    var(--velvet);
   align-self: stretch;
   display: grid;
   place-items: center;
@@ -849,7 +851,7 @@ footer small {
   color: #ffe395;
 }
 .spin-scene,
-.celebration.wheel-project {
+.celebration {
   background:
     linear-gradient(#37000714, #31000433),
     var(--fiesta) center / 100% 100% no-repeat,

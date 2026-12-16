@@ -10,7 +10,7 @@ The supplied `public/kkclogochristmas.png` is the browser icon and the default e
 
 The controls use DM Sans, Oswald and Lora. The duck avatars and racing sprites retain their original colors.
 
-ImageGen also produced the game artwork. `public/fiesta-duck.webp` is the top half of the original two-banner sheet. `public/pascua-village.webp` is cropped at the waterline to 2172 × 543. The ruby stage in `public/navidad.webp` appears on the organizer's wheel, results and section headers. The Wheel of Names projector uses the poster's fiesta background with green branches and pennants from standby through the winner announcement. The earlier `evergreen.webp` and `pascua-stage.webp` drafts are archived in this folder.
+ImageGen also produced the game artwork. `public/fiesta-duck.webp` is the top half of the original two-banner sheet. `public/pascua-village.webp` is cropped at the waterline to 2172 × 543. Both games use the poster's fiesta background with green branches and pennants for the winner announcement. The wheel preview, dashboard wheel card, leaderboard and section headers use the landscape artwork even on narrow screens. The earlier `evergreen.webp` and `pascua-stage.webp` drafts are archived in this folder.
 
 ### navidad.webp
 

@@ -172,6 +172,12 @@ test("offline refresh, projector, pause, results and void", async ({
   await btn(p, "Resume").click();
   await expect(p.locator(".winner")).toHaveCount(3, { timeout: 12000 });
   await expect(screen.locator(".winner")).toHaveCount(3);
+  for (const view of [p, screen]) {
+    await expect(view.locator(".celebration")).toHaveCSS(
+      "background-image",
+      /\/navidad\/fiesta\.webp/,
+    );
+  }
   expect(await p.locator(".winner h2").allTextContents()).toEqual(
     locked.order.slice(0, 3).map((p) => p.name),
   );
